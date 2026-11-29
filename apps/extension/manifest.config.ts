@@ -1,5 +1,5 @@
 import { defineManifest } from '@crxjs/vite-plugin';
-import pkg from './package.json';
+import pkg from './package.json' with { type: 'json' };
 
 export default defineManifest({
   manifest_version: 3,
@@ -27,7 +27,7 @@ export default defineManifest({
     service_worker: 'src/background/main.ts',
     type: 'module',
   },
-  permissions: ['sidePanel', 'contentSettings', 'scripting'],
+  permissions: ['sidePanel', 'contentSettings', 'scripting', 'storage'],
   // needed by `chrome.scripting.executeScript` to run autoconsent snippets in the page
   host_permissions: ['http://*/*', 'https://*/*'],
   // Matches how the API's stock check runs autoconsent: every frame, from the start of each document,

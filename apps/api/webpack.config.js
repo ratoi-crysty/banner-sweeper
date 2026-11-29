@@ -1,5 +1,7 @@
 const { NxAppWebpackPlugin } = require('@nx/webpack/app-plugin');
 const { join } = require('path');
+const { DefinePlugin } = require('webpack');
+const { version } = require('./package.json');
 
 module.exports = {
   output: {
@@ -15,11 +17,13 @@ module.exports = {
       compiler: 'tsc',
       main: './src/main.ts',
       tsConfig: './tsconfig.app.json',
-      assets: ['./src/assets'],
       optimization: false,
       outputHashing: 'none',
       generatePackageJson: false,
       sourceMap: true,
+    }),
+    new DefinePlugin({
+      __APP_VERSION__: JSON.stringify(version),
     }),
   ],
 };

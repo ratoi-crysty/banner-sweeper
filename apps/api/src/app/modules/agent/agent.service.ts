@@ -1,55 +1,38 @@
-import { Injectable } from '@nestjs/common';
-import type { Page } from 'playwright-core';
-import { browserActions, type Action } from './actions/browser-actions';
-import { AgentProviderFactory } from './agent-provider.factory';
-import { BrowserAgentSession } from './agent-session';
-import type { AgentLoopOutcome, AgentProvider, AgentResult, AgentStep, ProviderConfig } from './types/agent.types';
+import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { OllamaProviderService } from './providers/ollama/ollama-provider.service';
+import { AgentProvider, AgentProviderDetails } from './types/agent-provider';
+import { AgentRunRequest, AgentRunResult } from './types/agent-run';
+import { z } from 'zod';
+import { ClaudeCodeProviderService } from './providers/claude-code/claude-code-provider.service';
 
-export interface AgentRunOptions {
-  /** The page to act on, or a getter if the page can be swapped mid-run (e.g. a reset action). */
-  page: Page | (() => Page);
-  system: string;
-  /** A ProviderConfig (built by AgentProviderFactory), a ready provider, or nothing for the module default. */
-  provider?: ProviderConfig | AgentProvider;
-  /** Restrict or extend the instruction set. Default: all browser actions. */
-  actions?: Record<string, Action>;
-  maxSteps?: number;
-  /** Per-action timeout, ms. Default 5000. */
-  timeout?: number;
-  onStep?: (step: AgentStep) => void;
-  /** Abort the run (e.g. a cancelled job). */
-  signal?: AbortSignal;
-}
-
-/** Runs an LLM agent against a Playwright page with a fixed instruction set, through any AgentProvider. */
 @Injectable()
 export class AgentService {
-  constructor(private readonly providers: AgentProviderFactory) {}
+  protected readonly providerOrder = [this.claudeCodeProvider, this.ollamaProvider];
 
-  async run(task: string, opts: AgentRunOptions): Promise<AgentResult> {
-    const provider: AgentProvider = this.providers.resolve(opts.provider);
-    const page: Page | (() => Page) = opts.page;
+  constructor(
+    protected readonly ollamaProvider: OllamaProviderService,
+    protected readonly claudeCodeProvider: ClaudeCodeProviderService,
+  ) {}
 
-    const session = new BrowserAgentSession({
-      task,
-      system: opts.system,
-      maxSteps: opts.maxSteps ?? 15,
-      signal: opts.signal,
-      actions: opts.actions ?? browserActions,
-      page: typeof page === 'function' ? page : (): Page => page,
-      timeout: opts.timeout ?? 5000,
-      onStep: opts.onStep,
-    });
+  getProvidersDetails(): Promise<AgentProviderDetails[]> {
+    return Promise.all(this.providerOrder.map((provider: AgentProvider) => provider.getDetails()));
+  }
 
-    try {
-      const outcome: AgentLoopOutcome = await provider.run(session);
+  async run<S extends z.ZodType>(request: AgentRunRequest<S>): Promise<AgentRunResult<z.infer<S>>> {
+    const provider: AgentProvider = await this.getProvider();
 
-      return session.result(outcome.stopReason);
-    } catch (err) {
-      // Providers may throw when the signal aborts an in-flight model call.
-      if (opts.signal?.aborted) return session.result('Cancelled.');
+    return provider.run<S>(request);
+  }
 
-      throw err;
+  protected async getProvider(): Promise<AgentProvider> {
+    for (const provider of this.providerOrder) {
+      const details = await provider.getDetails();
+
+      if (details.enabled) {
+        return provider;
+      }
     }
+
+    throw new InternalServerErrorException('No provider configured');
   }
 }

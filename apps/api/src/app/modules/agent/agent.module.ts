@@ -1,37 +1,45 @@
-import { DynamicModule, InjectionToken, Module, type ModuleMetadata, OptionalFactoryDependency } from '@nestjs/common';
-import { AGENT_OPTIONS } from './agent.constants';
+import { DynamicModule, Module } from '@nestjs/common';
 import { AgentService } from './agent.service';
-import { AgentProviderFactory } from './agent-provider.factory';
-import type { AgentModuleOptions } from './types/agent.types';
+import { OllamaProviderService } from './providers/ollama/ollama-provider.service';
+import { ClaudeCodeProviderService } from './providers/claude-code/claude-code-provider.service';
+import { AgentController } from './agent.controller';
+import { AgentConfig, agentConfigToken } from './agent.config';
+import { assignAsyncProvider, AsyncModuleOptions } from '../../shared/module/async-module';
 
-export interface AgentModuleAsyncOptions extends Pick<ModuleMetadata, 'imports'> {
-  inject?: (InjectionToken | OptionalFactoryDependency)[];
-  useFactory: (...args: unknown[]) => AgentModuleOptions | Promise<AgentModuleOptions>;
-}
-
-/** Global: register once in the root module, inject AgentService anywhere. */
 @Module({})
+class AgentRootModule {}
+
+@Module({
+  providers: [AgentService, OllamaProviderService, ClaudeCodeProviderService],
+  exports: [AgentService],
+})
 export class AgentModule {
-  static forRoot(options: AgentModuleOptions): DynamicModule {
-    return {
-      module: AgentModule,
-      global: true,
-      providers: [{ provide: AGENT_OPTIONS, useValue: options }, AgentProviderFactory, AgentService],
-      exports: [AgentService, AgentProviderFactory],
-    };
+  static forRoot(config: AgentConfig): DynamicModule {
+    const module = this.getBaseRootModule();
+
+    module.providers = [{ provide: agentConfigToken, useValue: config }];
+
+    module.exports = module.providers;
+
+    return module;
   }
 
-  static forRootAsync(options: AgentModuleAsyncOptions): DynamicModule {
+  static forRootAsync(config: AsyncModuleOptions<AgentConfig>): DynamicModule {
+    const module = this.getBaseRootModule();
+
+    assignAsyncProvider<AgentConfig>(module, agentConfigToken, config);
+
+    module.exports = module.providers;
+
+    return module;
+  }
+
+  protected static getBaseRootModule(): DynamicModule {
     return {
-      module: AgentModule,
+      module: AgentRootModule,
       global: true,
-      imports: options.imports ?? [],
-      providers: [
-        { provide: AGENT_OPTIONS, useFactory: options.useFactory, inject: options.inject ?? [] },
-        AgentProviderFactory,
-        AgentService,
-      ],
-      exports: [AgentService, AgentProviderFactory],
+      imports: [AgentModule],
+      controllers: [AgentController],
     };
   }
 }

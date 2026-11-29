@@ -1,33 +1,39 @@
 import { DynamicModule, Module } from '@nestjs/common';
-import { PLAYWRIGHT_OPTIONS } from './playwright.constants';
 import { PlaywrightService } from './playwright.service';
-import type { PlaywrightModuleOptions } from './types/playwright.types';
-import { AsyncModuleOptions } from '../../shared/modules/async-modules.types';
+import { ConfigModule } from '@nestjs/config';
+import { PlaywrightConfig, playwrightConfigToken } from './playwright.config';
+import { AsyncModuleOptions, assignAsyncProvider } from '../../shared/module/async-module';
 
-export type PlaywrightModuleAsyncOptions = AsyncModuleOptions<PlaywrightModuleOptions>;
-
-/** Global: register once in the root module, inject PlaywrightService anywhere. */
 @Module({})
+class PlaywrightRootModule {}
+
+@Module({
+  imports: [ConfigModule],
+  providers: [PlaywrightService],
+  exports: [PlaywrightService],
+})
 export class PlaywrightModule {
-  static forRoot(options: PlaywrightModuleOptions): DynamicModule {
-    return {
-      module: PlaywrightModule,
-      global: true,
-      providers: [{ provide: PLAYWRIGHT_OPTIONS, useValue: options }, PlaywrightService],
-      exports: [PlaywrightService],
-    };
+  static forRoot(config: PlaywrightConfig): DynamicModule {
+    const module: DynamicModule = this.getRootModule();
+
+    module.providers = [{ provide: playwrightConfigToken, useValue: config }];
+
+    module.exports = module.providers;
+
+    return module;
   }
 
-  static forRootAsync(options: PlaywrightModuleAsyncOptions): DynamicModule {
-    return {
-      module: PlaywrightModule,
-      global: true,
-      imports: options.imports ?? [],
-      providers: [
-        { provide: PLAYWRIGHT_OPTIONS, useFactory: options.useFactory, inject: options.inject },
-        PlaywrightService,
-      ],
-      exports: [PlaywrightService],
-    };
+  static forRootAsync(config: AsyncModuleOptions<PlaywrightConfig>): DynamicModule {
+    const module: DynamicModule = this.getRootModule();
+
+    assignAsyncProvider<PlaywrightConfig>(module, playwrightConfigToken, config);
+
+    module.exports = module.providers;
+
+    return module;
+  }
+
+  protected static getRootModule(): DynamicModule {
+    return { module: PlaywrightRootModule, global: true };
   }
 }
