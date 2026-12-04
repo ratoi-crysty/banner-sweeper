@@ -1,15 +1,43 @@
-import { INestApplication, Logger } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app/app.module';
-import { DOCS_PATH, GLOBAL_PREFIX, configureApp } from './app/configure-app';
+/**
+ * This is not a production server yet!
+ * This is only a minimal backend to get started.
+ */
 
-async function bootstrap(): Promise<void> {
-  const app: INestApplication = await NestFactory.create(AppModule);
-  configureApp(app);
-  const port: string | number = process.env['PORT'] || 3000;
+import { Logger } from '@nestjs/common';
+import { HttpAdapterHost, NestFactory } from '@nestjs/core';
+import { AppModule } from './app/app.module';
+import { setupSwagger } from './swagger';
+import { UniqueViolationFilter } from './app/core/filters/unique-violation.filter';
+import { ZodValidationPipe } from 'nestjs-zod';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+  const globalPrefix = 'api';
+
+  const { httpAdapter } = app.get(HttpAdapterHost);
+
+  app.setGlobalPrefix(globalPrefix);
+  app.useGlobalPipes(new ZodValidationPipe());
+  app.useGlobalFilters(new UniqueViolationFilter(httpAdapter));
+
+  const port = process.env.PORT || 3000;
+
+  setupSwagger(app);
+
   await app.listen(port);
-  Logger.log(`Application is running on: http://localhost:${port}/${GLOBAL_PREFIX}`);
-  Logger.log(`API docs: http://localhost:${port}/${DOCS_PATH}`);
+  // Set when Nx waits for this server to be ready
+  if (process.env.NX_READY_SIGNAL_SOCKET) {
+    try {
+      // Function keeps TypeScript and bundlers from rewriting or bundling the import
+      const load = new Function('s', 'return import(s)') as (
+        s: string,
+      ) => Promise<{ emitReadySignal(server: unknown): boolean }>;
+      (await load('@nx/js/ready-signal')).emitReadySignal(app.getHttpServer());
+    } catch {
+      // @nx/js isn't installed
+    }
+  }
+  Logger.log(`🚀 Application is running on: http://localhost:${port}/${globalPrefix}`);
 }
 
 bootstrap();

@@ -7,6 +7,7 @@ import {
   evalSnippets,
 } from '@duckduckgo/autoconsent';
 import { autoconsentConfig, compactRulesForFrame } from '@banner-sweeper/autoconsent-config';
+import { Rule } from '@banner-sweeper/schemas';
 
 interface FrameTarget {
   tabId: number;
@@ -38,6 +39,7 @@ function ignoreDocumentGone(error: unknown): void {
  * page-world `eval` snippets that an isolated content script cannot run by itself.
  */
 export class AutoConsentBackground {
+  protected readonly storageKey = 'generated';
   protected static self: AutoConsentBackground | undefined;
 
   static getInstance(): AutoConsentBackground {
@@ -61,6 +63,10 @@ export class AutoConsentBackground {
     }
 
     this.initialized = true;
+
+    chrome.runtime.onInstalled.addListener(() => {
+      this.handleStorageUpdate().catch(ignoreDocumentGone);
+    });
 
     chrome.runtime.onMessage.addListener(
       (message: ContentScriptMessage, sender: chrome.runtime.MessageSender): void => {
@@ -89,15 +95,29 @@ export class AutoConsentBackground {
     );
   }
 
+  protected async handleStorageUpdate(): Promise<void> {
+    const response = await fetch('http://localhost:4200/api/generation/rules/valid', {
+      headers: {
+        accept: 'application/json',
+      },
+    });
+
+    const rules: Rule[] = await response.json();
+
+    await chrome.storage.local.set({ [this.storageKey]: rules });
+  }
+
   protected async handleInit(message: InitMessage, target: FrameTarget): Promise<void> {
     const compact: CompactCMPRuleset = compactRulesForFrame({
       url: message.url,
       mainFrame: target.frameId === 0,
     });
 
+    const { generated: rules } = await chrome.storage.local.get<{ generated: Rule[] }>([this.storageKey]);
+
     await this.send(target, {
       type: 'initResp',
-      rules: { autoconsent: [], compact },
+      rules: { autoconsent: rules, compact },
       config: autoconsentConfig,
     });
   }

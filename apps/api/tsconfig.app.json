@@ -7,7 +7,9 @@
     "tsBuildInfoFile": "dist/tsconfig.app.tsbuildinfo",
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
-    "target": "es2021"
+    "target": "es2021",
+    "lib": ["es2022", "DOM"],
+    "sourceMap": true
   },
   "include": ["src/**/*.ts"],
   "exclude": [
@@ -29,7 +31,7 @@
   ],
   "references": [
     {
-      "path": "../../libs/autoconsent-config/tsconfig.lib.json"
+      "path": "../../libs/schemas/tsconfig.lib.json"
     }
   ]
 }
