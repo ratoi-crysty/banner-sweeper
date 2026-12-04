@@ -8,7 +8,10 @@ export class GenerationEntity implements GenerationModel {
   id!: string;
 
   @Column({ type: 'text', nullable: true })
-  prompt?: string;
+  provider!: string | null;
+
+  @Column({ type: 'simple-array' })
+  models!: string[];
 
   @Column({ type: 'text', unique: true })
   url!: string;
@@ -24,11 +27,11 @@ export class GenerationEntity implements GenerationModel {
 
   // TODO: Create a separate entity/module for rules
   @Column({ type: 'json', nullable: true })
-  rule?: AutoConsentCMPRule;
+  rule!: AutoConsentCMPRule | null;
 
   @Column({ type: 'text', nullable: true })
-  error?: string;
+  error!: string | null;
 
   @Column({ type: 'text', nullable: true })
-  reason?: string;
+  reason!: string | null;
 }

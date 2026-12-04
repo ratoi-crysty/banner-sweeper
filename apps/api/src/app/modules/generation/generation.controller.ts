@@ -1,4 +1,14 @@
-import { Body, Controller, Get, InternalServerErrorException, Param, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  InternalServerErrorException,
+  Param,
+  Patch,
+  Post,
+} from '@nestjs/common';
 import { RuleGenerateBodyDto } from './dto/rule-generate-body.dto';
 import { GenerationService } from './generation.service';
 import { GenerationModel, GenerationRuleStatus, Rule } from '@banner-sweeper/schemas';
@@ -22,6 +32,17 @@ export class GenerationController {
   @Get(':id')
   getItem(@Param() { id }: IdParamsDto): Promise<GenerationModel> {
     return this.generation.getItem(id);
+  }
+
+  @Patch(':id/re-check')
+  reCheck(@Param() { id }: IdParamsDto): Promise<GenerationModel> {
+    return this.generation.reCheck(id);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  remove(@Param() { id }: IdParamsDto) {
+    return this.generation.remove(id);
   }
 
   @Get('rules/valid')

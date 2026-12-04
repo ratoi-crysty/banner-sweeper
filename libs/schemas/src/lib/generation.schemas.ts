@@ -3,7 +3,6 @@ import { autoConsentCmpRuleSchema } from './autoconsent-rule.schemas.js';
 
 export const generationRequestSchema = z.object({
   url: z.url({ protocol: /^https$/, hostname: z.regexes.domain }).describe('Web page where the banner appears'),
-  prompt: z.string().optional().describe('Provide a different prompt, in case the default one is not working'),
 });
 
 export enum GenerationStatus {
@@ -22,13 +21,15 @@ export enum GenerationRuleStatus {
 export const ruleGenerateResult = z.object({
   status: z.enum(GenerationStatus),
   ruleStatus: z.enum(GenerationRuleStatus),
-  reason: z.string().optional(),
+  reason: z.string().nullable(),
 });
 
 export const ruleGenerateResponseSchema = ruleGenerateResult.extend({
+  provider: z.string().nullable().describe('Agent provider used. Ex: Ollama, ClaudeCode, etc'),
+  models: z.array(z.string()).describe('Agent used. Ex: opus-5-5, qwen3:8b, etc'),
   messages: z.array(z.unknown()),
-  rule: autoConsentCmpRuleSchema.optional(),
-  error: z.string().optional(),
+  rule: autoConsentCmpRuleSchema.nullable(),
+  error: z.string().nullable(),
 });
 
 export const generationModelSchema = z.object({

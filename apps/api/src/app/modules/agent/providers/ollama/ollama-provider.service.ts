@@ -1,7 +1,7 @@
 import { Inject, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { AgentProvider, AgentProviderDetails } from '../../types/agent-provider';
 import { toJSONSchema, z } from 'zod';
-import { AgentRunRequest, AgentRunResult } from '../../types/agent-run';
+import { AgentRunRequest, AgentRunResult, AgentRunResultBase } from '../../types/agent-run';
 import { AgentTool, AgentToolResult } from '../../types/agent-tool';
 import ollama, { Message, Tool, ToolCall } from 'ollama';
 import { createImageParserTool, IMAGE_PARSER_INSTRUCTIONS } from './tools/image-parser.tool';
@@ -10,13 +10,14 @@ import { type AgentConfig, agentConfigToken } from '../../agent.config';
 
 @Injectable()
 export class OllamaProviderService implements AgentProvider {
+  protected readonly name = 'Ollama';
   protected readonly logger = new Logger(OllamaProviderService.name);
 
   constructor(@Inject(agentConfigToken) protected readonly config: AgentConfig) {}
 
   async getDetails(): Promise<AgentProviderDetails> {
     return {
-      name: 'Ollama',
+      name: this.name,
       usable: Boolean(this.config.ollama?.enabled),
       enabled: Boolean(this.config.ollama?.enabled),
     };
@@ -111,15 +112,22 @@ export class OllamaProviderService implements AgentProvider {
 
     const parsed = schema.safeParse(this.parseJson(final.message.content));
 
+    const result: AgentRunResultBase = {
+      provider: this.name,
+      models: [this.getConfig().llmModel, this.getConfig().vlmModel],
+      messages,
+    };
+
     if (!parsed.success) {
       return {
+        ...result,
         success: false,
-        messages,
         error: `Final result does not match the schema: ${z.prettifyError(parsed.error)}`,
       };
     }
 
     return {
+      ...result,
       data: parsed.data,
       success: true,
       messages,

@@ -1,11 +1,11 @@
 import { Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import {
-  Rule,
-  GenerationRequest,
   GenerationModel,
-  ruleGenerateResult,
+  GenerationRequest,
   GenerationRuleStatus,
   GenerationStatus,
+  Rule,
+  ruleGenerateResult,
 } from '@banner-sweeper/schemas';
 import PQueue from 'p-queue';
 import { PlaywrightService } from '../playwright/playwright.service';
@@ -19,6 +19,7 @@ import { In, Repository } from 'typeorm';
 import { GenerationEntity } from './generation.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { FindOptionsWhere } from 'typeorm/find-options/FindOptionsWhere';
+import { OptionalNullable } from '../../shared/types/optional-nullable';
 
 @Injectable()
 export class GenerationService implements OnModuleInit {
@@ -55,14 +56,35 @@ export class GenerationService implements OnModuleInit {
     const url = new URL(req.url);
 
     let entity = this.repo.create({
-      url: url.host.startsWith('www.') ? url.origin.replace('www.', '') : url.origin,
-      prompt: req.prompt,
       status: GenerationStatus.Queued,
       ruleStatus: GenerationRuleStatus.Pending,
       messages: [],
-    } satisfies Omit<GenerationEntity, 'id'>);
+      models: [],
+      url: url.host.startsWith('www.') ? url.origin.replace('www.', '') : url.origin,
+    } satisfies Omit<OptionalNullable<GenerationEntity>, 'id'>);
 
     entity = await this.repo.save(entity);
+
+    this.register(entity);
+
+    return entity;
+  }
+
+  async reCheck(id: string): Promise<GenerationEntity> {
+    const entity = await this.getItem(id);
+
+    Object.assign(entity, {
+      status: GenerationStatus.Queued,
+      ruleStatus: GenerationRuleStatus.Pending,
+      messages: [],
+      models: [],
+      provider: null,
+      error: null,
+      reason: null,
+      rule: null,
+    } satisfies Omit<GenerationEntity, 'id' | 'url'>);
+
+    await this.repo.save(entity);
 
     this.register(entity);
 
@@ -95,6 +117,10 @@ export class GenerationService implements OnModuleInit {
     return entity ?? undefined;
   }
 
+  async remove(id: string): Promise<void> {
+    await this.repo.delete({ id });
+  }
+
   protected register(entity: GenerationEntity) {
     this.queue
       .add(() => this.generate(entity))
@@ -116,7 +142,7 @@ export class GenerationService implements OnModuleInit {
     await playwrightContext.init();
 
     const result = await this.agent.run({
-      prompt: entity.prompt ?? `Generate an autoconsent rule for the URL: ${entity.url}`,
+      prompt: `Generate an autoconsent rule for the URL: ${entity.url}`,
       systemPrompt: GENERATE_SYSTEM_PROMPT,
       // Small models often stop to summarise the page; push them back on track until a rule passes.
       isDone: () => !!checkContext.getRule(),
@@ -131,11 +157,13 @@ export class GenerationService implements OnModuleInit {
 
     entity.status = GenerationStatus.Completed;
     entity.messages = result.messages;
+    entity.provider = result.provider;
+    entity.models = result.models;
 
     if (rule) {
       entity.ruleStatus = GenerationRuleStatus.Generated;
       entity.rule = rule;
-      entity.reason = result.success ? result.data.reason : undefined;
+      entity.reason = result.success ? result.data.reason : null;
     } else if (!result.success) {
       entity.ruleStatus = GenerationRuleStatus.GeneralFail;
       entity.error = result.error;

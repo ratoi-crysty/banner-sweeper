@@ -1,7 +1,7 @@
 import { createSdkMcpServer, query, SdkMcpToolDefinition, SDKMessage, tool } from '@anthropic-ai/claude-agent-sdk';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { AgentProvider, AgentProviderDetails } from '../../types/agent-provider';
-import { AgentRunRequest, AgentRunResult } from '../../types/agent-run';
+import { AgentRunRequest, AgentRunResult, AgentRunResultBase } from '../../types/agent-run';
 import { toJSONSchema, z } from 'zod';
 import { AgentTool, AgentToolResultType } from '../../types/agent-tool';
 import { type AgentConfig, agentConfigToken } from '../../agent.config';
@@ -15,13 +15,14 @@ interface QueryResponse<S> {
 
 @Injectable()
 export class ClaudeCodeProviderService implements AgentProvider {
+  protected readonly name = 'Claude Code';
   protected readonly logger = new Logger(ClaudeCodeProviderService.name);
 
   constructor(@Inject(agentConfigToken) protected readonly config: AgentConfig) {}
 
   async getDetails(): Promise<AgentProviderDetails> {
     return {
-      name: 'Claude Code',
+      name: this.name,
       usable: Boolean(this.config.claudeCode?.enabled),
       enabled: Boolean(this.config.claudeCode?.enabled),
     };
@@ -76,6 +77,7 @@ export class ClaudeCodeProviderService implements AgentProvider {
 
     let output: z.infer<S> | undefined;
     let error: string | undefined;
+    const models = [];
     const messages: SDKMessage[] = [];
 
     for await (const msg of queryResult) {
@@ -85,6 +87,8 @@ export class ClaudeCodeProviderService implements AgentProvider {
       if (msg.type !== 'result') {
         continue;
       }
+
+      models.push(...Object.keys(msg.modelUsage));
 
       if (msg.subtype === 'success') {
         try {
@@ -99,16 +103,22 @@ export class ClaudeCodeProviderService implements AgentProvider {
       }
     }
 
+    const result: AgentRunResultBase = {
+      provider: this.name,
+      models,
+      messages,
+    };
+
     const agentResult: AgentRunResult<z.infer<S>> = output
       ? {
+          ...result,
           success: true,
           data: output,
-          messages,
         }
       : {
+          ...result,
           success: false,
           error: error ?? 'Failed to generate output',
-          messages,
         };
 
     return {

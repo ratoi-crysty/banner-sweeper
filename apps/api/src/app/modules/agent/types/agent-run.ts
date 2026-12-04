@@ -18,14 +18,18 @@ export interface AgentRunRequest<S extends z.ZodType> {
   maxNudges?: number;
 }
 
-export interface AgentRunResultSuccess<T> {
-  data: T;
+export interface AgentRunResultBase {
+  provider: string;
+  models: string[];
   messages: unknown[];
+}
+
+export interface AgentRunResultSuccess<T> extends AgentRunResultBase {
+  data: T;
   success: true;
 }
 
-export interface AgentRunResultFailed {
-  messages: unknown[];
+export interface AgentRunResultFailed extends AgentRunResultBase {
   success: false;
   error: string;
 }
