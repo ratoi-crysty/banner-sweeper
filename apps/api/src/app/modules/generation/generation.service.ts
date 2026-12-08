@@ -4,7 +4,7 @@ import {
   GenerationRequest,
   GenerationRuleStatus,
   GenerationStatus,
-  Rule,
+  RuleModel,
   ruleGenerateResult,
 } from '@banner-sweeper/schemas';
 import PQueue from 'p-queue';
@@ -153,7 +153,7 @@ export class GenerationService implements OnModuleInit {
 
     await playwrightContext.destroy();
 
-    const rule: Rule | undefined = checkContext.getRule();
+    const rule: RuleModel | undefined = checkContext.getRule();
 
     entity.status = GenerationStatus.Completed;
     entity.messages = result.messages;

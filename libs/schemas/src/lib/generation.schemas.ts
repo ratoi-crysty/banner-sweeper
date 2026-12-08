@@ -38,7 +38,7 @@ export const generationModelSchema = z.object({
   id: z.string().describe('Generation id'),
 });
 
-export type Rule = z.infer<typeof autoConsentCmpRuleSchema>;
+export type RuleModel = z.infer<typeof autoConsentCmpRuleSchema>;
 export type GenerationResponse = z.infer<typeof ruleGenerateResponseSchema>;
 export type GenerationRequest = z.infer<typeof generationRequestSchema>;
 export type GenerationModel = z.infer<typeof generationModelSchema>;

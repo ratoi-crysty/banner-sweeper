@@ -1,6 +1,6 @@
 import { registerAs } from '@nestjs/config';
-import { TypeOrmModuleOptions } from '@nestjs/typeorm/dist/interfaces/typeorm-options.interface';
 import { join } from 'node:path';
+import { TypeOrmModuleOptions } from '@nestjs/typeorm';
 
 export const databaseConfigKey = Symbol.for('databaseConfig');
 

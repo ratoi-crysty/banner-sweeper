@@ -3,12 +3,11 @@
  * This is only a minimal backend to get started.
  */
 
-import { Logger } from '@nestjs/common';
+import { Logger, StandardSchemaValidationPipe } from '@nestjs/common';
 import { HttpAdapterHost, NestFactory } from '@nestjs/core';
 import { AppModule } from './app/app.module';
 import { setupSwagger } from './swagger';
 import { UniqueViolationFilter } from './app/core/filters/unique-violation.filter';
-import { ZodValidationPipe } from 'nestjs-zod';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -17,7 +16,7 @@ async function bootstrap() {
   const { httpAdapter } = app.get(HttpAdapterHost);
 
   app.setGlobalPrefix(globalPrefix);
-  app.useGlobalPipes(new ZodValidationPipe());
+  app.useGlobalPipes(new StandardSchemaValidationPipe());
   app.useGlobalFilters(new UniqueViolationFilter(httpAdapter));
 
   const port = process.env.PORT || 3000;

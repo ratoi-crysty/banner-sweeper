@@ -7,7 +7,7 @@ import {
   evalSnippets,
 } from '@duckduckgo/autoconsent';
 import { autoconsentConfig, compactRulesForFrame } from '@banner-sweeper/autoconsent-config';
-import { Rule } from '@banner-sweeper/schemas';
+import { RuleModel } from '@banner-sweeper/schemas';
 
 interface FrameTarget {
   tabId: number;
@@ -102,7 +102,7 @@ export class AutoConsentBackground {
       },
     });
 
-    const rules: Rule[] = await response.json();
+    const rules: RuleModel[] = await response.json();
 
     await chrome.storage.local.set({ [this.storageKey]: rules });
   }
@@ -113,7 +113,7 @@ export class AutoConsentBackground {
       mainFrame: target.frameId === 0,
     });
 
-    const { generated: rules } = await chrome.storage.local.get<{ generated: Rule[] }>([this.storageKey]);
+    const { generated: rules } = await chrome.storage.local.get<{ generated: RuleModel[] }>([this.storageKey]);
 
     await this.send(target, {
       type: 'initResp',

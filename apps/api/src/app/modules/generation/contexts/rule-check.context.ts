@@ -1,13 +1,13 @@
-import { Rule } from '@banner-sweeper/schemas';
+import { RuleModel } from '@banner-sweeper/schemas';
 
 export class RuleCheckContext {
-  protected rule: Rule | undefined;
+  protected rule: RuleModel | undefined;
 
-  setRule(rule: Rule) {
+  setRule(rule: RuleModel) {
     this.rule = rule;
   }
 
-  getRule(): Rule | undefined {
+  getRule(): RuleModel | undefined {
     return this.rule;
   }
 }

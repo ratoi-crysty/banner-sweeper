@@ -1,6 +1,6 @@
 packages:
-  - apps/*
-  - libs/*
+  - 'apps/*'
+  - 'libs/*'
 allowBuilds:
   '@parcel/watcher': true
   '@scarf/scarf': false
@@ -8,6 +8,7 @@ allowBuilds:
   better-sqlite3: true
   nx: true
   unrs-resolver: true
+  '@nestjs/core': false
 minimumReleaseAgeExclude:
   - '@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.321'
   - '@anthropic-ai/claude-agent-sdk-darwin-x64@0.3.321'

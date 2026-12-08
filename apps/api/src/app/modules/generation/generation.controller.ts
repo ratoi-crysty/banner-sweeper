@@ -9,10 +9,15 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import { RuleGenerateBodyDto } from './dto/rule-generate-body.dto';
 import { GenerationService } from './generation.service';
-import { GenerationModel, GenerationRuleStatus, Rule } from '@banner-sweeper/schemas';
-import { IdParamsDto } from '../../shared/dto/id-params.dto';
+import {
+  GenerationModel,
+  type GenerationRequest,
+  generationRequestSchema,
+  GenerationRuleStatus,
+  type IdParams,
+  RuleModel,
+} from '@banner-sweeper/schemas';
 import { GenerationEntity } from './generation.entity';
 
 @Controller('generation')
@@ -20,7 +25,7 @@ export class GenerationController {
   constructor(protected readonly generation: GenerationService) {}
 
   @Post()
-  create(@Body() body: RuleGenerateBodyDto): Promise<GenerationModel> {
+  create(@Body({ schema: generationRequestSchema }) body: GenerationRequest): Promise<GenerationModel> {
     return this.generation.create(body);
   }
 
@@ -30,26 +35,26 @@ export class GenerationController {
   }
 
   @Get(':id')
-  getItem(@Param() { id }: IdParamsDto): Promise<GenerationModel> {
+  getItem(@Param() { id }: IdParams): Promise<GenerationModel> {
     return this.generation.getItem(id);
   }
 
   @Patch(':id/re-check')
-  reCheck(@Param() { id }: IdParamsDto): Promise<GenerationModel> {
+  reCheck(@Param() { id }: IdParams): Promise<GenerationModel> {
     return this.generation.reCheck(id);
   }
 
   @Delete(':id')
   @HttpCode(204)
-  remove(@Param() { id }: IdParamsDto) {
+  remove(@Param() { id }: IdParams) {
     return this.generation.remove(id);
   }
 
   @Get('rules/valid')
-  async getRulesValid(): Promise<Rule[]> {
+  async getRulesValid(): Promise<RuleModel[]> {
     const entities: GenerationEntity[] = await this.generation.getList(GenerationRuleStatus.Generated);
 
-    return entities.map((entity): Rule => {
+    return entities.map((entity): RuleModel => {
       if (!entity.rule) {
         throw new InternalServerErrorException('Entity with generated status returned no rule');
       }
