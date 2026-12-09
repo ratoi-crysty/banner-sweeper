@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SessionAuthService } from './session-auth.service';
-import { AuthenticationRegistry } from '@nestjs/authentication';
+import { AuthenticationRegistry, SessionService } from '@nestjs/authentication';
 import { UserService } from '../../user/user.service';
 
 describe('SessionAuthService', () => {
@@ -11,7 +11,8 @@ describe('SessionAuthService', () => {
       providers: [
         SessionAuthService,
         { provide: UserService, useValue: {} },
-        { provide: AuthenticationRegistry, useValue: {} },
+        { provide: AuthenticationRegistry, useValue: { registerProvider: () => undefined } },
+        { provide: SessionService, useValue: {} },
       ],
     }).compile();
 
