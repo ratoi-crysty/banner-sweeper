@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserEntity } from './user.entity';
 import { DeleteResult, Repository } from 'typeorm';
+import { UserCredentials } from './user.types';
 
 @Injectable()
 export class UserService {
@@ -23,7 +24,16 @@ export class UserService {
     return item ?? undefined;
   }
 
-  async create(details: Omit<UserEntity, 'id'>): Promise<UserEntity> {
+  async findCredentials(email: string): Promise<UserCredentials | undefined> {
+    const entity = (await this.repo.findOne({
+      where: { email },
+      select: { id: true, email: true, passwordHash: true },
+    })) as UserCredentials | null;
+
+    return entity ?? undefined;
+  }
+
+  async create(details: Omit<UserEntity, 'id' | 'toJSON'>): Promise<UserEntity> {
     const item: UserEntity = this.repo.create(details);
 
     return this.repo.save(item);
@@ -53,10 +63,6 @@ export class UserService {
     return item ?? undefined;
   }
 
-  protected normalize(value: string): string {
-    return value.trim().normalize('NFC').toLowerCase();
-  }
-
   protected async update(id: string, details: Partial<Omit<UserEntity, 'id'>>) {
     const item: UserEntity = await this.getItem(id);
 
@@ -67,5 +73,9 @@ export class UserService {
 
   async delete(id: string): Promise<DeleteResult> {
     return this.repo.delete({ id });
+  }
+
+  protected normalize(value: string): string {
+    return value.trim().normalize('NFC').toLowerCase();
   }
 }

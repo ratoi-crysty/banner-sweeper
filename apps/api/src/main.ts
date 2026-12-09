@@ -3,7 +3,7 @@
  * This is only a minimal backend to get started.
  */
 
-import { Logger, StandardSchemaValidationPipe } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { HttpAdapterHost, NestFactory } from '@nestjs/core';
 import { AppModule } from './app/app.module';
 import { setupSwagger } from './swagger';
@@ -16,7 +16,6 @@ async function bootstrap() {
   const { httpAdapter } = app.get(HttpAdapterHost);
 
   app.setGlobalPrefix(globalPrefix);
-  app.useGlobalPipes(new StandardSchemaValidationPipe());
   app.useGlobalFilters(new UniqueViolationFilter(httpAdapter));
 
   const port = process.env.PORT || 3000;

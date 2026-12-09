@@ -1,4 +1,5 @@
-import { Module } from '@nestjs/common';
+import { Module, StandardSchemaSerializerInterceptor, StandardSchemaValidationPipe } from '@nestjs/common';
+import { APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { AgentModule } from './modules/agent/agent.module';
 import { GenerationModule } from './modules/generation/generation.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -28,6 +29,9 @@ import { authConfig } from '../config/auth.config';
     UserModule,
     AuthModule,
   ],
-  providers: [],
+  providers: [
+    { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },
+    { provide: APP_INTERCEPTOR, useClass: StandardSchemaSerializerInterceptor },
+  ],
 })
 export class AppModule {}

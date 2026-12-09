@@ -4,7 +4,7 @@ import { UserEntity } from '../../user/user.entity';
 import { UserService } from '../../user/user.service';
 
 @Injectable()
-export class SessionAuthService extends SessionCookieProvider<UserEntity> {
+export class SessionAuthProvider extends SessionCookieProvider<UserEntity> {
   constructor(
     protected readonly userService: UserService,
     registry: AuthenticationRegistry,

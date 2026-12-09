@@ -9,8 +9,8 @@ export class UserEntity implements UserModel {
   @Column('text')
   email!: string;
 
-  @Column('text')
-  passwordHash!: string;
+  @Column('text', { select: false })
+  passwordHash?: string;
 
   @Column('boolean')
   emailVerified!: boolean;
@@ -18,7 +18,7 @@ export class UserEntity implements UserModel {
   @Column({ type: 'simple-array', enum: UserRole })
   roles!: UserRole[];
 
-  toJSON(): UserModel {
+  protected toJSON(): UserModel {
     return userSchema.parse(this);
   }
 }
