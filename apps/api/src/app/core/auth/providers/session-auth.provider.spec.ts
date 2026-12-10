@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SessionAuthProvider } from './session-auth.provider';
 import { AuthenticationRegistry, SessionService } from '@nestjs/authentication';
-import { UserService } from '../../user/user.service';
+import { UserService } from '../../../shared/user/user.service';
 
 describe('SessionAuthProvider', () => {
   let service: SessionAuthProvider;

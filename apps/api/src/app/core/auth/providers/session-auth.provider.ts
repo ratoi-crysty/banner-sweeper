@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { AuthenticationRegistry, SessionCookieProvider, SessionRecord } from '@nestjs/authentication';
-import { UserEntity } from '../../user/user.entity';
-import { UserService } from '../../user/user.service';
+import { UserEntity } from '../../../shared/user/user.entity';
+import { UserService } from '../../../shared/user/user.service';
 
 @Injectable()
 export class SessionAuthProvider extends SessionCookieProvider<UserEntity> {

@@ -1,9 +1,9 @@
 import { ConflictException, Injectable } from '@nestjs/common';
-import { UserService } from '../user/user.service';
+import { UserService } from '../../shared/user/user.service';
 import { PasswordHasher } from '@nestjs/authentication';
 import { UserRole } from '@banner-sweeper/schemas';
-import { UserEntity } from '../user/user.entity';
-import { UserCredentials } from '../user/user.types';
+import { UserEntity } from '../../shared/user/user.entity';
+import { UserCredentials } from '../../shared/user/user.types';
 
 @Injectable()
 export class CredentialsService {

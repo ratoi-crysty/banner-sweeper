@@ -7,10 +7,12 @@ import { ConfigModule } from '@nestjs/config';
 import { playwrightConfig } from '../config/playwright.config';
 import { PlaywrightModule } from './modules/playwright/playwright.module';
 import { databaseConfig } from '../config/database.config';
-import { AuthModule } from './shared/auth/auth.module';
+import { AuthModule } from './core/auth/auth.module';
 import { UserModule } from './shared/user/user.module';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { authConfig } from '../config/auth.config';
+import { MailModule } from '@nestjs/mail';
+import { mailConfig } from '../config/mail.config';
 
 @Module({
   imports: [
@@ -28,6 +30,7 @@ import { authConfig } from '../config/auth.config';
     AuthenticationModule.forRootAsync(authConfig.asProvider()),
     UserModule,
     AuthModule,
+    MailModule.forRootAsync(mailConfig.asProvider()),
   ],
   providers: [
     { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },
