@@ -43,8 +43,20 @@ export class UserService {
     return this.update(id, { passwordHash });
   }
 
-  async updateEmail(id: string, email: string): Promise<UserEntity> {
+  updateEmail(id: string, email: string): Promise<UserEntity> {
     return this.update(id, { email: this.normalize(email), emailVerified: false });
+  }
+
+  async markAsVerified(id: string, email: string): Promise<boolean> {
+    const user = await this.getItem(id);
+
+    if (user.email !== this.normalize(email)) {
+      return false;
+    }
+
+    await this.update(id, { emailVerified: true });
+
+    return true;
   }
 
   async getByEmail(email: string): Promise<UserEntity> {
@@ -61,6 +73,10 @@ export class UserService {
     const item: UserEntity | null = await this.repo.findOneBy({ email: this.normalize(email) });
 
     return item ?? undefined;
+  }
+
+  count(): Promise<number> {
+    return this.repo.count();
   }
 
   protected async update(id: string, details: Partial<Omit<UserEntity, 'id'>>) {

@@ -1,0 +1,38 @@
+import { Mailable, MailContent, Mailer, MailTemplateContent } from '@nestjs/mail';
+import { AuthenticationRegistry, EmailVerificationHandler, EmailVerificationLink } from '@nestjs/authentication';
+import { Injectable } from '@nestjs/common';
+import { UserService } from '../../../shared/user/user.service';
+
+@Injectable()
+class EmailVerificationMail implements Mailable<EmailVerificationLink> {
+  render({
+    url,
+  }: EmailVerificationLink): MailContent | MailTemplateContent | Promise<MailContent | MailTemplateContent> {
+    return {
+      subject: 'Confirm your email address',
+      template: 'verify-email',
+      context: { url },
+    };
+  }
+}
+
+@Injectable()
+export class EmailVerificationMailer extends EmailVerificationHandler {
+  constructor(
+    protected readonly userService: UserService,
+    protected readonly mailer: Mailer,
+    registry: AuthenticationRegistry,
+  ) {
+    super();
+
+    registry.registerHandler('emailVerification', this);
+  }
+
+  override async send(link: EmailVerificationLink): Promise<void> {
+    await this.mailer.send(EmailVerificationMail, { to: link.email, data: link });
+  }
+
+  override markVerified(userId: string, email: string): boolean | Promise<boolean> {
+    return this.userService.markAsVerified(userId, email);
+  }
+}

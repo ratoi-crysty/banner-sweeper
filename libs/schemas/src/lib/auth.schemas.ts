@@ -20,6 +20,16 @@ export const authSignInResponseSchema = z.object({
   mfaRequired: z.boolean(),
 });
 
+export const authVerifyEmailRequestSchema = z.object({
+  token: z.string(),
+});
+export const authVerifyEmailResponseSchema = z.object({
+  email: z.string(),
+  emailVerified: z.boolean(),
+});
+
 export type AuthSignUpRequestDto = z.infer<typeof authSignUpRequestSchema>;
 export type AuthSignUpResponseDto = z.infer<typeof authSignInResponseSchema>;
 export type AuthSignInRequestDto = z.infer<typeof authSignInRequestSchema>;
+export type AuthVerifyEmailRequest = z.infer<typeof authVerifyEmailRequestSchema>;
+export type AuthVerifyEmailResponse = z.infer<typeof authVerifyEmailResponseSchema>;

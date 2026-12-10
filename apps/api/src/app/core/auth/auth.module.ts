@@ -3,11 +3,12 @@ import { SessionAuthProvider } from './providers/session-auth.provider';
 import { UserModule } from '../../shared/user/user.module';
 import { CredentialsService } from './credentials.service';
 import { AuthController } from './auth.controller';
-import { MailModule } from '@nestjs/mail';
+import { EmailVerificationMailer } from './mailers/email-verification.mailer';
+import { PasswordResetMailer } from './mailers/password-reset.mailer';
 
 @Module({
-  imports: [UserModule, MailModule],
-  providers: [SessionAuthProvider, CredentialsService],
+  imports: [UserModule],
+  providers: [SessionAuthProvider, CredentialsService, EmailVerificationMailer, PasswordResetMailer],
   controllers: [AuthController],
 })
 export class AuthModule {}
