@@ -9,7 +9,7 @@ describe('DemoService', () => {
       providers: [DemoService],
     }).compile();
 
-    service = module.get<DemoService>(DemoService);
+    service = await module.resolve<DemoService>(DemoService);
   });
 
   it('should be defined', () => {

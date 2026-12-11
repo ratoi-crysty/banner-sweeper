@@ -21,7 +21,7 @@ module.exports = {
       outputHashing: 'none',
       generatePackageJson: false,
       sourceMap: true,
-      assets: ['./src/app/core/mail/templates']
+      assets: ['./src/app/core/mail/templates'],
     }),
     new DefinePlugin({
       __APP_VERSION__: JSON.stringify(version),
