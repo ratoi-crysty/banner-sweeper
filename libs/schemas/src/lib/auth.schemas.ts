@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { userSchema } from './user.schemas.js';
 
 const passwordSchema = z
   .string()
@@ -8,23 +9,30 @@ const passwordSchema = z
     message: 'Password must contain a letter, a number and a special character',
   });
 
+const mfaStatusSchema = z.enum(['pending', 'verified']);
+
 const mfaCodeSchema = z.object({
   code: z.string().optional(),
   recoveryCode: z.string().optional(),
 });
 
-export const authSignUpRequestSchema = z.object({
+export const authSessionSignUpRequestSchema = z.object({
   email: z.email(),
   password: passwordSchema,
 });
 
-export const authSignInRequestSchema = z.object({
+export const authSessionSignInRequestSchema = z.object({
   email: z.email(),
   password: z.string(),
 });
 
-export const authSignInResponseSchema = z.object({
-  mfa: z.enum(['pending', 'verified']).optional(),
+export const authSessionSignInResponseSchema = z.object({
+  mfa: mfaStatusSchema.optional(),
+  user: userSchema,
+});
+
+export const authSessionMfaVerifyRequestSchema = z.object({
+  mfa: mfaStatusSchema.optional(),
 });
 
 export const authVerifyEmailRequestSchema = z.object({
@@ -44,7 +52,12 @@ export const authResetPasswordRequestSchema = z.object({
   password: passwordSchema,
 });
 
-export const authTokenIssueRequestSchema = z.intersection(authSignInRequestSchema, mfaCodeSchema);
+export const authChangePasswordRequestSchema = z.object({
+  oldPassword: z.string(),
+  newPassword: passwordSchema,
+});
+
+export const authTokenIssueRequestSchema = z.intersection(authSessionSignInRequestSchema, mfaCodeSchema);
 
 export const authTokenRefreshRequestSchema = z.object({
   refreshToken: z.string(),
@@ -65,13 +78,15 @@ export const authMfaVerifyRequestSchema = mfaCodeSchema.refine(({ recoveryCode, 
 
 export const authMfaDisableRequestSchema = authMfaConfirmResponseSchema;
 
-export type AuthSignUpRequest = z.infer<typeof authSignUpRequestSchema>;
-export type AuthSignInRequest = z.infer<typeof authSignInRequestSchema>;
-export type AuthSignInResponse = z.infer<typeof authSignInResponseSchema>;
+export type AuthSessionSignUpRequest = z.infer<typeof authSessionSignUpRequestSchema>;
+export type AuthSessionSignInRequest = z.infer<typeof authSessionSignInRequestSchema>;
+export type AuthSessionSignInResponse = z.infer<typeof authSessionSignInResponseSchema>;
+export type AuthSessionMfaVerifyRequest = z.infer<typeof authSessionMfaVerifyRequestSchema>;
 export type AuthVerifyEmailRequest = z.infer<typeof authVerifyEmailRequestSchema>;
 export type AuthVerifyEmailResponse = z.infer<typeof authVerifyEmailResponseSchema>;
 export type AuthEmailRequest = z.infer<typeof authEmailRequestSchema>;
 export type AuthResetPasswordRequest = z.infer<typeof authResetPasswordRequestSchema>;
+export type AuthChangePasswordRequest = z.infer<typeof authChangePasswordRequestSchema>;
 export type AuthTokenRefreshRequest = z.infer<typeof authTokenRefreshRequestSchema>;
 export type AuthMfaEnrollResponse = z.infer<typeof authMfaEnrollResponseSchema>;
 export type AuthMfaConfirmResponse = z.infer<typeof authMfaConfirmResponseSchema>;

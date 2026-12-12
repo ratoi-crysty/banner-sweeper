@@ -15,7 +15,7 @@ export class UserEntity implements UserModel {
   @Column('boolean')
   emailVerified!: boolean;
 
-  @Column({ type: 'simple-array', enum: UserRole })
+  @Column({ type: 'simple-array' })
   roles!: UserRole[];
 
   protected toJSON(): UserModel {

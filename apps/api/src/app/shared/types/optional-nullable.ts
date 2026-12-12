@@ -11,3 +11,7 @@ export type NullToOptional<T> = {
 export type Simplify<T> = { [K in keyof T]: T[K] } & {};
 
 export type OptionalNullable<T> = Simplify<NullToOptional<T>>;
+
+export type Nullable<T> = {
+  [K in keyof T]-?: undefined extends T[K] ? Exclude<T[K], undefined> | null : T[K];
+};

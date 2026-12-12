@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { CredentialsService } from './credentials.service';
 import { PasswordHasher } from '@nestjs/authentication';
-import { UserService } from '../../shared/user/user.service';
+import { UserService } from '../../../shared/user/user.service';
 
 describe('CredentialsService', () => {
   let service: CredentialsService;
