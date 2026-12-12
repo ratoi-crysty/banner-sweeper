@@ -1,9 +1,9 @@
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
-import { UserService } from '../../../shared/user/user.service';
+import { UserService } from '../../../../shared/user/user.service';
 import { PasswordHasher } from '@nestjs/authentication';
 import { UserRole } from '@banner-sweeper/schemas';
-import { UserEntity } from '../../../shared/user/user.entity';
-import { UserCredentials } from '../../../shared/user/user.types';
+import { UserEntity } from '../../../../shared/user/user.entity';
+import { UserCredentials } from '../../../../shared/user/user.types';
 
 @Injectable()
 export class CredentialsService {
@@ -29,7 +29,7 @@ export class CredentialsService {
       roles: [UserRole.User],
     };
 
-    // First user, requires no email verification and it's automatically an admin
+    // First user, requires no email-token verification and it's automatically an admin
     if (!usersCount) {
       details.emailVerified = true;
       details.roles.push(UserRole.Admin);
@@ -74,7 +74,7 @@ export class CredentialsService {
     const user: UserCredentials | undefined = await this.verify(email, password);
 
     if (!user) {
-      throw new UnauthorizedException('Invalid email or password');
+      throw new UnauthorizedException('Invalid email-token or password');
     }
 
     return user;

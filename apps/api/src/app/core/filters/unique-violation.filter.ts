@@ -13,7 +13,7 @@ export function isUniqueViolation(err: unknown): boolean {
 export class UniqueViolationFilter extends BaseExceptionFilter implements ExceptionFilter {
   override catch(exception: QueryFailedError, host: ArgumentsHost) {
     if (isUniqueViolation(exception)) {
-      // e.g. "UNIQUE constraint failed: users.email" -> field "email"
+      // e.g. "UNIQUE constraint failed: users.email-token" -> field "email-token"
       const field = /failed: \w+\.(\w+)/.exec(exception.message)?.[1];
       return super.catch(new ConflictException(field ? `${field} already exists` : 'Resource already exists'), host);
     }

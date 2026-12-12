@@ -78,6 +78,21 @@ export const authMfaVerifyRequestSchema = mfaCodeSchema.refine(({ recoveryCode, 
 
 export const authMfaDisableRequestSchema = authMfaConfirmResponseSchema;
 
+export const authInvitationSchema = z.object({
+  id: z.string(),
+  email: z.string(),
+  createdAt: z.string(),
+  expiresAt: z.string(),
+});
+
+export const authInvitationCreateRequestSchema = z.object({
+  email: z.string(),
+});
+
+export const authInvitationCreateUserRequestSchema = authSessionSignUpRequestSchema.extend({
+  invitation: z.string(),
+});
+
 export type AuthSessionSignUpRequest = z.infer<typeof authSessionSignUpRequestSchema>;
 export type AuthSessionSignInRequest = z.infer<typeof authSessionSignInRequestSchema>;
 export type AuthSessionSignInResponse = z.infer<typeof authSessionSignInResponseSchema>;
@@ -93,3 +108,6 @@ export type AuthMfaConfirmResponse = z.infer<typeof authMfaConfirmResponseSchema
 export type AuthMfaVerifyRequest = z.infer<typeof authMfaVerifyRequestSchema>;
 export type AuthMfaDisableRequest = z.infer<typeof authMfaDisableRequestSchema>;
 export type AuthTokenIssueRequest = z.infer<typeof authTokenIssueRequestSchema>;
+export type AuthInvitationModel = z.infer<typeof authInvitationSchema>;
+export type AuthInvitationCreateRequest = z.infer<typeof authInvitationCreateRequestSchema>;
+export type AuthInvitationCreateUserRequest = z.infer<typeof authInvitationCreateUserRequestSchema>;

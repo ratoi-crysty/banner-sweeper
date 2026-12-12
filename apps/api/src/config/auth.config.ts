@@ -10,10 +10,7 @@ export const authConfigFactory = (): AuthenticationModuleForRootOptions => {
 
   const issuer = 'https://banner-sweeper.personal-homelab.com';
 
-  console.log("process.env['JWT_SECRET']", process.env['JWT_SECRET']);
-
   return {
-    globalGuard: false,
     session: {
       idleTtl: (process.env.IDLE_TTL as Duration | undefined) ?? '3d',
     },

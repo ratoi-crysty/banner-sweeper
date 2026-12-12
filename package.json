@@ -12,6 +12,7 @@
     "@anthropic-ai/sdk": "^1.7.0",
     "@duckduckgo/autoconsent": "^18.1.0",
     "@nestjs/authentication": "^1.0.0",
+    "@nestjs/authorization": "^1.0.0",
     "@nestjs/common": "^12.6.3",
     "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^12.6.3",

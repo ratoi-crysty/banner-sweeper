@@ -14,6 +14,7 @@ import { playwrightConfigFactory } from '../config/playwright.config';
 import { authConfigFactory } from '../config/auth.config';
 import { mailConfigFactory } from '../config/mail.config';
 import { AppAuthGuard } from './core/auth/guards/app-auth.guard';
+import { AuthorizationGuard, AuthorizationModule } from '@nestjs/authorization';
 
 @Module({
   imports: [
@@ -21,6 +22,13 @@ import { AppAuthGuard } from './core/auth/guards/app-auth.guard';
       isGlobal: true,
     }),
     TypeOrmModule.forRoot(databaseConfigFactory()),
+    AuthenticationModule.forRoot({
+      ...authConfigFactory(),
+      globalGuard: false,
+    }),
+    AuthorizationModule.forRoot({
+      globalGuard: false,
+    }),
     AgentModule.forRoot({
       claudeCode: {
         enabled: true,
@@ -28,13 +36,13 @@ import { AppAuthGuard } from './core/auth/guards/app-auth.guard';
     }),
     PlaywrightModule.forRoot(playwrightConfigFactory()),
     GenerationModule,
-    AuthenticationModule.forRoot(authConfigFactory()),
     UserModule,
     AuthModule,
     MailModule.forRoot(mailConfigFactory()),
   ],
   providers: [
     { provide: APP_GUARD, useClass: AppAuthGuard },
+    { provide: APP_GUARD, useClass: AuthorizationGuard },
     { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },
     { provide: APP_INTERCEPTOR, useClass: StandardSchemaSerializerInterceptor },
   ],

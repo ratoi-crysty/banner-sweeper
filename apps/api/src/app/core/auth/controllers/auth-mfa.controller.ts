@@ -17,7 +17,9 @@ import {
   type AuthMfaEnrollResponse,
 } from '@banner-sweeper/schemas';
 import { UserEntity } from '../../../shared/user/user.entity';
+import { Can } from '@nestjs/authorization';
 
+@Can.Anyone()
 @Controller('auth/mfa')
 export class AuthMfaController {
   constructor(

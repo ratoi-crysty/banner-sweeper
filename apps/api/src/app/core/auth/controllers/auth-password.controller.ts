@@ -10,8 +10,10 @@ import {
   type AuthSessionMfaVerifyRequest,
 } from '@banner-sweeper/schemas';
 import { UserEntity } from '../../../shared/user/user.entity';
-import { CredentialsService } from '../services/credentials.service';
+import { CredentialsService } from '../shared/credentials/credentials.service';
+import { Can } from '@nestjs/authorization';
 
+@Can.Anyone()
 @Controller('auth/password')
 export class AuthPasswordController {
   constructor(

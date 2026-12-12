@@ -8,12 +8,14 @@ import {
   type AuthSessionMfaVerifyRequest,
   AuthSessionSignInResponse,
 } from '@banner-sweeper/schemas';
-import { UserCredentials } from '../../../shared/user/user.types';
-import { CredentialsService } from '../services/credentials.service';
-import { UserService } from '../../../shared/user/user.service';
+import { UserCredentials } from '../../../../shared/user/user.types';
+import { CredentialsService } from '../../shared/credentials/credentials.service';
+import { UserService } from '../../../../shared/user/user.service';
+import { Can } from '@nestjs/authorization';
 
+@Can.Anyone()
 @Controller('auth/session')
-export class AuthSessionController {
+export class SessionController {
   constructor(
     protected readonly credentialsService: CredentialsService,
     protected readonly signInService: SignInService,

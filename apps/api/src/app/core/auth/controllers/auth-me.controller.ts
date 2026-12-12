@@ -3,7 +3,9 @@ import { Authenticate, CurrentUser, EmailVerificationService } from '@nestjs/aut
 import { type AuthEmailRequest, type UserModel, UserRole, userSchema } from '@banner-sweeper/schemas';
 import { UserService } from '../../../shared/user/user.service';
 import { UserEntity } from '../../../shared/user/user.entity';
+import { Can } from '@nestjs/authorization';
 
+@Can.Anyone()
 @Controller('auth/me')
 export class AuthMeController {
   constructor(

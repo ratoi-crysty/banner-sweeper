@@ -7,8 +7,10 @@ import {
   authTokenRefreshRequestSchema,
 } from '@banner-sweeper/schemas';
 import { UserCredentials } from '../../../shared/user/user.types';
-import { CredentialsService } from '../services/credentials.service';
+import { CredentialsService } from '../shared/credentials/credentials.service';
+import { Can } from '@nestjs/authorization';
 
+@Can.Anyone()
 @Controller('auth/token')
 export class AuthTokenController {
   constructor(

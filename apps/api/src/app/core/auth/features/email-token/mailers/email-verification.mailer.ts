@@ -1,7 +1,7 @@
 import { Mailable, MailContent, Mailer, MailTemplateContent } from '@nestjs/mail';
 import { AuthenticationRegistry, EmailVerificationHandler, EmailVerificationLink } from '@nestjs/authentication';
 import { Injectable } from '@nestjs/common';
-import { UserService } from '../../../shared/user/user.service';
+import { UserService } from '../../../../../shared/user/user.service';
 
 @Injectable()
 class EmailVerificationMail implements Mailable<EmailVerificationLink> {
@@ -9,8 +9,8 @@ class EmailVerificationMail implements Mailable<EmailVerificationLink> {
     url,
   }: EmailVerificationLink): MailContent | MailTemplateContent | Promise<MailContent | MailTemplateContent> {
     return {
-      subject: 'Confirm your email address',
-      template: 'verify-email',
+      subject: 'Confirm your email-token address',
+      template: 'verify-email-token',
       context: { url },
     };
   }

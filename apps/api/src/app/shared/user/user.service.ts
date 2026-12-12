@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { UserEntity } from './user.entity';
 import { DeleteResult, Repository } from 'typeorm';
 import { UserCredentials } from './user.types';
+import { normalizeEmail } from './user.utils';
 
 @Injectable()
 export class UserService {
@@ -44,13 +45,13 @@ export class UserService {
   }
 
   updateEmail(id: string, email: string): Promise<UserEntity> {
-    return this.update(id, { email: this.normalize(email), emailVerified: false });
+    return this.update(id, { email: normalizeEmail(email), emailVerified: false });
   }
 
   async markAsVerified(id: string, email: string): Promise<boolean> {
     const user = await this.getItem(id);
 
-    if (user.email !== this.normalize(email)) {
+    if (user.email !== normalizeEmail(email)) {
       return false;
     }
 
@@ -70,7 +71,7 @@ export class UserService {
   }
 
   async findByEmail(email: string): Promise<UserEntity | undefined> {
-    const item: UserEntity | null = await this.repo.findOneBy({ email: this.normalize(email) });
+    const item: UserEntity | null = await this.repo.findOneBy({ email: normalizeEmail(email) });
 
     return item ?? undefined;
   }
@@ -89,9 +90,5 @@ export class UserService {
 
   async delete(id: string): Promise<DeleteResult> {
     return this.repo.delete({ id });
-  }
-
-  protected normalize(value: string): string {
-    return value.trim().normalize('NFC').toLowerCase();
   }
 }

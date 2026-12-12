@@ -1,9 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
   AuthenticationStorage,
-  EmailTokenPurpose,
-  EmailTokenRecord,
-  EmailTokenStore,
   MfaStore,
   RefreshTokenRecord,
   RefreshTokenStore,
@@ -11,23 +8,19 @@ import {
   SessionStore,
   TotpRecord,
 } from '@nestjs/authentication';
-import { DataSource, EntityTarget, IsNull, LessThan, LessThanOrEqual, MoreThan, ObjectLiteral, Or } from 'typeorm';
+import { DataSource, IsNull, LessThan, LessThanOrEqual, MoreThan, Or } from 'typeorm';
 import {
-  EmailTokenEntity,
   Json,
   MfaAuthenticatorEntity,
   MfaFailureEntity,
   MfaRecoveryCodeEntity,
   RefreshTokenEntity,
   SessionEntity,
-} from '../entities/authenticate.entities';
-import { FindOptionsWhere } from 'typeorm/find-options/FindOptionsWhere';
+} from '../entities/authentication.entities';
+import { withoutNulls } from '../../../shared/utils/object.utils';
 
 @Injectable()
-export class AuthenticationStore implements SessionStore, MfaStore, EmailTokenStore, RefreshTokenStore {
-  /** Pending links and logins kept per table: anyone can create them. */
-  protected readonly maxPending: number = 100_000;
-
+export class AuthenticationStore implements SessionStore, MfaStore, RefreshTokenStore {
   constructor(
     protected readonly dataSource: DataSource,
     storage: AuthenticationStorage,
@@ -36,7 +29,6 @@ export class AuthenticationStore implements SessionStore, MfaStore, EmailTokenSt
       sessions: this,
       refreshTokens: this,
       mfa: this,
-      emailTokens: this,
     });
   }
 
@@ -93,20 +85,7 @@ export class AuthenticationStore implements SessionStore, MfaStore, EmailTokenSt
   async saveRefreshToken(record: RefreshTokenRecord): Promise<void> {
     const claims = (record.claims ?? null) as Record<string, Json> | null;
     await this.manager.insert(RefreshTokenEntity, { ...record, usedAt: record.usedAt ?? null, claims });
-    // Locked in id order, like the revocations: otherwise revoking an expired family, which
-    // this deletes, can deadlock with it.
-    const expired = this.manager
-      .createQueryBuilder(RefreshTokenEntity, 'expired')
-      .select('expired.id')
-      .where('expired.familyExpiresAt <= :at', { at: record.createdAt })
-      .orderBy('expired.id')
-      .setLock('pessimistic_write');
-    await this.manager
-      .createQueryBuilder()
-      .delete()
-      .from(RefreshTokenEntity)
-      .where(`id IN (${expired.getQuery()})`, expired.getParameters())
-      .execute();
+    await this.manager.delete(RefreshTokenEntity, { familyExpiresAt: LessThanOrEqual(record.createdAt) });
   }
 
   async markRefreshTokenUsed(id: string, at: Date): Promise<boolean> {
@@ -132,19 +111,8 @@ export class AuthenticationStore implements SessionStore, MfaStore, EmailTokenSt
    * revoke the family, and two multi-row UPDATEs that lock the same rows in different orders
    * deadlock: the loser would answer with a 500 instead of a 401.
    */
-  private async revokeRefreshTokens(column: 'familyId' | 'userId', value: string): Promise<void> {
-    const locked = this.manager
-      .createQueryBuilder(RefreshTokenEntity, 'locked')
-      .select('locked.id')
-      .where(`locked.${column} = :value`, { value })
-      .orderBy('locked.id')
-      .setLock('pessimistic_write');
-    await this.manager
-      .createQueryBuilder()
-      .update(RefreshTokenEntity)
-      .set({ revoked: true })
-      .where(`id IN (${locked.getQuery()})`, locked.getParameters())
-      .execute();
+  protected async revokeRefreshTokens(column: 'familyId' | 'userId', value: string): Promise<void> {
+    await this.manager.update(RefreshTokenEntity, { [column]: value }, { revoked: true });
   }
 
   // Authenticators, recovery codes and failed attempts
@@ -173,7 +141,10 @@ export class AuthenticationStore implements SessionStore, MfaStore, EmailTokenSt
          secret = EXCLUDED.secret,
          confirmed = EXCLUDED.confirmed,
          pending_secret = EXCLUDED.pending_secret,
-         last_used_step = GREATEST(mfa_authenticators.last_used_step, EXCLUDED.last_used_step)`,
+         last_used_step = max(
+           coalesce(mfa_authenticators.last_used_step, excluded.last_used_step),
+           coalesce(excluded.last_used_step, mfa_authenticators.last_used_step)
+         )`,
       [userId, record.secret, record.confirmed, record.pendingSecret ?? null, record.lastUsedStep ?? null],
     );
   }
@@ -226,55 +197,9 @@ export class AuthenticationStore implements SessionStore, MfaStore, EmailTokenSt
   async clearMfaFailures(userId: string): Promise<void> {
     await this.manager.delete(MfaFailureEntity, { userId });
   }
-
-  // Password reset and email verification links
-
-  async saveEmailToken(record: EmailTokenRecord): Promise<void> {
-    await this.manager.insert(EmailTokenEntity, { ...record, fingerprint: record.fingerprint ?? null });
-    await this.trim(EmailTokenEntity, record.createdAt);
-  }
-
-  async consumeEmailToken(id: string, purpose: EmailTokenPurpose): Promise<EmailTokenRecord | undefined> {
-    const [row] = await this.deleteReturning(EmailTokenEntity, { id, purpose });
-    return row && withoutNulls(row);
-  }
-
-  async deleteUserEmailTokens(userId: string, purpose: EmailTokenPurpose): Promise<void> {
-    await this.manager.delete(EmailTokenEntity, { userId, purpose });
-  }
-
-  /** `DELETE … RETURNING *`, as rows of the entity: the query builder returns raw column names. */
-  private async deleteReturning<T extends ObjectLiteral>(
-    entity: EntityTarget<T>,
-    where: FindOptionsWhere<T>,
-  ): Promise<T[]> {
-    const { raw } = await this.manager.createQueryBuilder().delete().from(entity).where(where).returning('*').execute();
-    const columns = this.dataSource.getMetadata(entity).columns;
-    return (raw as Record<string, unknown>[]).map(
-      (row) => Object.fromEntries(columns.map((column) => [column.propertyName, row[column.databaseName]])) as T,
-    );
-  }
-
-  /** Deletes what expired, and past `maxPending`, what expires first. */
-  private async trim<T extends { expiresAt: Date }>(entity: EntityTarget<T>, now: Date) {
-    await this.manager.delete(entity, { expiresAt: LessThanOrEqual(now) } as FindOptionsWhere<T>);
-    const [cutoff] = await this.manager.find(entity, {
-      select: { expiresAt: true } as never,
-      order: { expiresAt: 'DESC' } as never,
-      skip: this.maxPending,
-      take: 1,
-    });
-    if (cutoff) {
-      await this.manager.delete(entity, { expiresAt: LessThanOrEqual(cutoff.expiresAt) } as FindOptionsWhere<T>);
-    }
-  }
 }
 
 /** A row without its NULL columns: the package's records leave optional fields out. */
-type WithoutNulls<T> = { [K in keyof T as null extends T[K] ? never : K]: T[K] } & {
+export type WithoutNulls<T> = { [K in keyof T as null extends T[K] ? never : K]: T[K] } & {
   [K in keyof T as null extends T[K] ? K : never]?: Exclude<T[K], null>;
 };
-
-function withoutNulls<T extends object>(row: T): WithoutNulls<T> {
-  return Object.fromEntries(Object.entries(row).filter(([, value]) => value !== null)) as WithoutNulls<T>;
-}

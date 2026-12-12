@@ -19,7 +19,9 @@ import {
   RuleModel,
 } from '@banner-sweeper/schemas';
 import { GenerationEntity } from './generation.entity';
+import { Can } from '@nestjs/authorization';
 
+@Can.Anyone()
 @Controller('generation')
 export class GenerationController {
   constructor(protected readonly generation: GenerationService) {}

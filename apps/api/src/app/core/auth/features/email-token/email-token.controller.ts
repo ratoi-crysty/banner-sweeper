@@ -5,10 +5,12 @@ import {
   authVerifyEmailRequestSchema,
   type AuthVerifyEmailResponse,
 } from '@banner-sweeper/schemas';
-import { UserEntity } from '../../../shared/user/user.entity';
+import { UserEntity } from '../../../../shared/user/user.entity';
+import { Can } from '@nestjs/authorization';
 
-@Controller('auth/email')
-export class AuthEmailController {
+@Can.Anyone()
+@Controller('auth/email-token')
+export class EmailTokenController {
   constructor(protected readonly emailVerificationService: EmailVerificationService) {}
 
   // Called by the page the link opens, which POSTs the token from its URL.

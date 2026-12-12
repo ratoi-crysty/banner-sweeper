@@ -1,10 +1,12 @@
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import { CredentialsService } from '../services/credentials.service';
+import { CredentialsService } from '../../shared/credentials/credentials.service';
 import { EmailVerificationService, Public } from '@nestjs/authentication';
 import { type AuthSessionSignUpRequest, authSessionSignUpRequestSchema, type UserModel } from '@banner-sweeper/schemas';
+import { Can } from '@nestjs/authorization';
 
+@Can.Anyone()
 @Controller('auth/register')
-export class AuthRegisterController {
+export class RegisterController {
   constructor(
     protected readonly credentialsService: CredentialsService,
     protected readonly emailVerificationService: EmailVerificationService,
