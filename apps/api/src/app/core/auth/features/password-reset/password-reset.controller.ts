@@ -13,16 +13,16 @@ export class PasswordResetController {
   constructor(protected readonly passwordResetService: PasswordResetService) {}
 
   @Public()
-  @Post('forgot-password')
+  @Post('forgot')
   @HttpCode(HttpStatus.CREATED)
   forgot(@Body({ schema: authEmailRequestSchema }) { email }: AuthEmailRequest): void {
     this.passwordResetService.request(email);
   }
 
   @Public()
-  @Post('password-reset')
+  @Post('update')
   @HttpCode(HttpStatus.ACCEPTED)
-  async reset(
+  async update(
     @Body({ schema: authResetPasswordRequestSchema }) { token, password }: AuthResetPasswordRequest,
   ): Promise<AuthSessionMfaVerifyRequest> {
     const result: PasswordResetResult | null = await this.passwordResetService.reset(token, password, { signIn: true });
