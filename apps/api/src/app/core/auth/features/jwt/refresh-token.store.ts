@@ -6,7 +6,7 @@ import {
 import { withoutNulls } from '../../../../shared/utils/object.utils';
 import { DataSource, IsNull, LessThanOrEqual } from 'typeorm';
 import { RefreshTokenEntity } from './refresh.entity';
-import { Json } from '../../shared/data.types';
+import { Json } from '../../shared/auth-data.types';
 
 export class RefreshTokenStore implements RefreshTokenStoreInterface {
   constructor(

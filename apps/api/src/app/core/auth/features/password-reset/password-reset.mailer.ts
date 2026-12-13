@@ -5,8 +5,8 @@ import {
   PasswordResetHandler,
   PasswordResetLink,
 } from '@nestjs/authentication';
-import { UserService } from '../../../../../shared/user/user.service';
-import { UserCredentials } from '../../../../../shared/user/user.types';
+import { UserService } from '../../../../shared/user/user.service';
+import { UserCredentials } from '../../../../shared/user/user.types';
 import { Injectable } from '@nestjs/common';
 
 @Injectable()

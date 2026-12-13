@@ -2,7 +2,7 @@ import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
 import { Nullable } from '../../../../shared/types/optional-nullable';
 import type { MfaState, SessionRecord } from '@nestjs/authentication';
 
-import { Json } from '../../shared/data.types';
+import { Json } from '../../shared/auth-data.types';
 
 @Entity('sessions')
 @Index('sessions_user_id_idx', ['userId'])

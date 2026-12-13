@@ -2,7 +2,7 @@ import { AuthenticationStorage, SessionRecord, SessionStore as SessionStoreInter
 import { withoutNulls } from '../../../../shared/utils/object.utils';
 import { DataSource, LessThan, LessThanOrEqual } from 'typeorm';
 import { SessionEntity } from './session.entity';
-import { Json } from '../../shared/data.types';
+import { Json } from '../../shared/auth-data.types';
 
 export class SessionsStore implements SessionStoreInterface {
   constructor(

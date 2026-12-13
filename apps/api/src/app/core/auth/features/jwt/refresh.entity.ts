@@ -2,7 +2,7 @@ import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
 import { Nullable } from '../../../../shared/types/optional-nullable';
 import type { RefreshTokenRecord } from '@nestjs/authentication';
 
-import { Json } from '../../shared/data.types';
+import { Json } from '../../shared/auth-data.types';
 
 @Entity('refresh_tokens')
 @Index('refresh_tokens_family_id_idx', ['familyId'])

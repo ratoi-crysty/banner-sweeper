@@ -1,16 +1,18 @@
 import { registerAs } from '@nestjs/config';
-import { AuthenticationModuleForRootOptions, Duration } from '@nestjs/authentication';
+import { Duration } from '@nestjs/authentication';
 import { AppConfig, appConfigFactory } from './app.config';
 import { getEnvOrThrow } from './config.utils';
+import { AuthModuleOptions } from '../app/core/auth/auth.module';
 
 export const authConfigKey = Symbol('authConfig');
 
-export const authConfigFactory = (): AuthenticationModuleForRootOptions => {
+export const authConfigFactory = (): AuthModuleOptions => {
   const { appUrl }: AppConfig = appConfigFactory();
 
   const issuer = 'https://banner-sweeper.personal-homelab.com';
 
   return {
+    registerType: 'invitation',
     session: {
       idleTtl: (process.env.IDLE_TTL as Duration | undefined) ?? '3d',
     },
@@ -20,7 +22,7 @@ export const authConfigFactory = (): AuthenticationModuleForRootOptions => {
       audience: 'banner-sweeper-api',
       ttl: '15m',
     },
-    emailVerification: { url: `${appUrl}/verify-email` },
+    // emailVerification: { url: `${appUrl}/verify-email` },
     passwordReset: { url: `${appUrl}/password-reset` },
     mfa: {
       issuer,
@@ -29,4 +31,4 @@ export const authConfigFactory = (): AuthenticationModuleForRootOptions => {
   };
 };
 
-export const authConfig = registerAs<AuthenticationModuleForRootOptions>(authConfigKey, authConfigFactory);
+export const authConfig = registerAs<AuthModuleOptions>(authConfigKey, authConfigFactory);
