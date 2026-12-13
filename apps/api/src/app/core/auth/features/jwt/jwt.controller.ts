@@ -6,13 +6,13 @@ import {
   type AuthTokenRefreshRequest,
   authTokenRefreshRequestSchema,
 } from '@banner-sweeper/schemas';
-import { UserCredentials } from '../../../shared/user/user.types';
-import { CredentialsService } from '../shared/credentials/credentials.service';
+import { UserCredentials } from '../../../../shared/user/user.types';
+import { CredentialsService } from '../../shared/credentials/credentials.service';
 import { Can } from '@nestjs/authorization';
 
 @Can.Anyone()
 @Controller('auth/token')
-export class AuthTokenController {
+export class JwtController {
   constructor(
     protected readonly credentialsService: CredentialsService,
     protected readonly tokenService: TokenService,

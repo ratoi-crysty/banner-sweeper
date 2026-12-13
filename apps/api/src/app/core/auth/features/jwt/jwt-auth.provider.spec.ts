@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { JwtAuthProvider } from './jwt-auth.provider';
 import { AuthenticationRegistry } from '@nestjs/authentication';
-import { UserService } from '../../../shared/user/user.service';
+import { UserService } from '../../../../shared/user/user.service';
 
 describe('JwtAuthProvider', () => {
   let provider: JwtAuthProvider;

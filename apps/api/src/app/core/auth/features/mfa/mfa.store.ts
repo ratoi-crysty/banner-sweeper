@@ -1,118 +1,24 @@
 import { Injectable } from '@nestjs/common';
-import {
-  AuthenticationStorage,
-  MfaStore,
-  RefreshTokenRecord,
-  RefreshTokenStore,
-  SessionRecord,
-  SessionStore,
-  TotpRecord,
-} from '@nestjs/authentication';
+import { AuthenticationStorage, MfaStore as MfaStoreInterface, TotpRecord } from '@nestjs/authentication';
 import { DataSource, IsNull, LessThan, LessThanOrEqual, MoreThan, Or } from 'typeorm';
-import {
-  Json,
-  MfaAuthenticatorEntity,
-  MfaFailureEntity,
-  MfaRecoveryCodeEntity,
-  RefreshTokenEntity,
-  SessionEntity,
-} from '../entities/authentication.entities';
-import { withoutNulls } from '../../../shared/utils/object.utils';
+import { MfaAuthenticatorEntity } from './mfa-authenticator.entity';
+import { withoutNulls } from '../../../../shared/utils/object.utils';
+import { MfaRecoveryCodeEntity } from './mfa-recovery-code.entity';
+import { MfaFailureEntity } from './mfa-failure.entity';
 
 @Injectable()
-export class AuthenticationStore implements SessionStore, MfaStore, RefreshTokenStore {
+export class MfaStore implements MfaStoreInterface {
   constructor(
     protected readonly dataSource: DataSource,
     storage: AuthenticationStorage,
   ) {
     storage.registerSource({
-      sessions: this,
-      refreshTokens: this,
       mfa: this,
     });
   }
 
   protected get manager() {
     return this.dataSource.manager;
-  }
-
-  // Sessions
-
-  async getSession(id: string): Promise<SessionRecord | undefined> {
-    const row = await this.manager.findOneBy(SessionEntity, { id });
-    return row ? withoutNulls(row) : undefined;
-  }
-
-  async createSession(record: SessionRecord): Promise<void> {
-    // JSON-safe: the package stores what `session.metadata` returned, as JSON.
-    const metadata = (record.metadata ?? null) as Record<string, Json> | null;
-    await this.manager.insert(SessionEntity, { ...record, mfa: record.mfa ?? null, metadata });
-    await this.manager.delete(SessionEntity, { expiresAt: LessThanOrEqual(record.createdAt) });
-  }
-
-  async touchSession(id: string, lastActiveAt: Date): Promise<void> {
-    // Conditional: a session deleted by a sign-out stays deleted.
-    await this.manager.update(SessionEntity, { id, lastActiveAt: LessThan(lastActiveAt) }, { lastActiveAt });
-  }
-
-  // Whether this call deleted it: of two rotations of a session, or a rotation and a sign-out, one wins.
-  async deleteSession(id: string): Promise<boolean> {
-    const { affected } = await this.manager.delete(SessionEntity, { id });
-    return (affected ?? 0) > 0;
-  }
-
-  async listUserSessions(userId: string): Promise<SessionRecord[]> {
-    const rows = await this.manager.findBy(SessionEntity, { userId });
-    return rows.map(withoutNulls);
-  }
-
-  async deleteUserSessions(userId: string): Promise<void> {
-    await this.manager.delete(SessionEntity, { userId });
-  }
-
-  // Refresh tokens
-
-  async getRefreshToken(id: string): Promise<RefreshTokenRecord | undefined> {
-    const row = await this.manager.findOneBy(RefreshTokenEntity, { id });
-    if (!row) {
-      return undefined;
-    }
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { revoked: _, ...token } = row;
-    return withoutNulls(token);
-  }
-
-  async saveRefreshToken(record: RefreshTokenRecord): Promise<void> {
-    const claims = (record.claims ?? null) as Record<string, Json> | null;
-    await this.manager.insert(RefreshTokenEntity, { ...record, usedAt: record.usedAt ?? null, claims });
-    await this.manager.delete(RefreshTokenEntity, { familyExpiresAt: LessThanOrEqual(record.createdAt) });
-  }
-
-  async markRefreshTokenUsed(id: string, at: Date): Promise<boolean> {
-    // Conditional: of two refreshes with the same token, one updates the row.
-    const { affected } = await this.manager.update(RefreshTokenEntity, { id, usedAt: IsNull() }, { usedAt: at });
-    return affected === 1;
-  }
-
-  async revokeRefreshTokenFamily(familyId: string): Promise<void> {
-    await this.revokeRefreshTokens('familyId', familyId);
-  }
-
-  isRefreshTokenFamilyRevoked(familyId: string): Promise<boolean> {
-    return this.manager.existsBy(RefreshTokenEntity, { familyId, revoked: true });
-  }
-
-  async revokeUserRefreshTokens(userId: string): Promise<void> {
-    await this.revokeRefreshTokens('userId', userId);
-  }
-
-  /**
-   * Locks the rows in id order before updating them. Parallel refreshes of a reused token each
-   * revoke the family, and two multi-row UPDATEs that lock the same rows in different orders
-   * deadlock: the loser would answer with a 500 instead of a 401.
-   */
-  protected async revokeRefreshTokens(column: 'familyId' | 'userId', value: string): Promise<void> {
-    await this.manager.update(RefreshTokenEntity, { [column]: value }, { revoked: true });
   }
 
   // Authenticators, recovery codes and failed attempts

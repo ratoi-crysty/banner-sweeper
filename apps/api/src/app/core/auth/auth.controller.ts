@@ -1,16 +1,25 @@
-import { Body, ConflictException, Controller, Get, Patch } from '@nestjs/common';
+import { Body, ConflictException, Controller, Get, HttpCode, HttpStatus, Patch, Post } from '@nestjs/common';
 import { Authenticate, CurrentUser, EmailVerificationService } from '@nestjs/authentication';
-import { type AuthEmailRequest, type UserModel, UserRole, userSchema } from '@banner-sweeper/schemas';
-import { UserService } from '../../../shared/user/user.service';
-import { UserEntity } from '../../../shared/user/user.entity';
+import {
+  type AuthChangePasswordRequest,
+  authChangePasswordRequestSchema,
+  type AuthEmailRequest,
+  type UserModel,
+  UserRole,
+  userSchema,
+} from '@banner-sweeper/schemas';
+import { UserService } from '../../shared/user/user.service';
+import { UserEntity } from '../../shared/user/user.entity';
 import { Can } from '@nestjs/authorization';
+import { CredentialsService } from './shared/credentials/credentials.service';
 
 @Can.Anyone()
-@Controller('auth/me')
-export class AuthMeController {
+@Controller('auth')
+export class AuthController {
   constructor(
     protected readonly userService: UserService,
     protected readonly emailVerificationService: EmailVerificationService,
+    protected readonly credentialsService: CredentialsService,
   ) {}
 
   @Authenticate({ verifiedEmail: false })
@@ -41,5 +50,15 @@ export class AuthMeController {
       await this.emailVerificationService.send(user);
     }
     return user;
+  }
+
+  @Post('password-change')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @Authenticate()
+  async change(
+    @CurrentUser() user: UserEntity,
+    @Body({ schema: authChangePasswordRequestSchema }) { oldPassword, newPassword }: AuthChangePasswordRequest,
+  ): Promise<void> {
+    await this.credentialsService.updatePassword(user.email, oldPassword, newPassword);
   }
 }

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { AuthenticationRegistry, JwtBearerProvider, JwtClaims } from '@nestjs/authentication';
-import { UserEntity } from '../../../shared/user/user.entity';
-import { UserService } from '../../../shared/user/user.service';
+import { UserEntity } from '../../../../shared/user/user.entity';
+import { UserService } from '../../../../shared/user/user.service';
 
 @Injectable()
 export class JwtAuthProvider extends JwtBearerProvider<UserEntity> {

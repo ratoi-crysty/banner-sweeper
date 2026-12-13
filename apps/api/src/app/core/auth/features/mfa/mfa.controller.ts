@@ -16,12 +16,12 @@ import {
   authMfaDisableRequestSchema,
   type AuthMfaEnrollResponse,
 } from '@banner-sweeper/schemas';
-import { UserEntity } from '../../../shared/user/user.entity';
+import { UserEntity } from '../../../../shared/user/user.entity';
 import { Can } from '@nestjs/authorization';
 
 @Can.Anyone()
 @Controller('auth/mfa')
-export class AuthMfaController {
+export class MfaController {
   constructor(
     protected readonly tokenService: TokenService,
     protected readonly mfaService: MfaService,

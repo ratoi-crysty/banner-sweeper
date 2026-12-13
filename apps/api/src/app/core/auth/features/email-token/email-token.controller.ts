@@ -1,6 +1,18 @@
-import { BadRequestException, Body, ConflictException, Controller, HttpCode, Post } from '@nestjs/common';
-import { Authenticate, CurrentUser, EmailVerificationService, Public } from '@nestjs/authentication';
+import { BadRequestException, Body, ConflictException, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import {
+  Authenticate,
+  CurrentUser,
+  EmailVerificationService,
+  PasswordResetResult,
+  PasswordResetService,
+  Public,
+} from '@nestjs/authentication';
+import {
+  type AuthEmailRequest,
+  authEmailRequestSchema,
+  type AuthResetPasswordRequest,
+  authResetPasswordRequestSchema,
+  type AuthSessionMfaVerifyRequest,
   type AuthVerifyEmailRequest,
   authVerifyEmailRequestSchema,
   type AuthVerifyEmailResponse,
@@ -11,7 +23,10 @@ import { Can } from '@nestjs/authorization';
 @Can.Anyone()
 @Controller('auth/email-token')
 export class EmailTokenController {
-  constructor(protected readonly emailVerificationService: EmailVerificationService) {}
+  constructor(
+    protected readonly emailVerificationService: EmailVerificationService,
+    protected readonly passwordResetService: PasswordResetService,
+  ) {}
 
   // Called by the page the link opens, which POSTs the token from its URL.
   @Public()
@@ -37,5 +52,27 @@ export class EmailTokenController {
       throw new ConflictException('Email address already verified');
     }
     await this.emailVerificationService.send(user);
+  }
+
+  @Public()
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.CREATED)
+  forgot(@Body({ schema: authEmailRequestSchema }) { email }: AuthEmailRequest): void {
+    this.passwordResetService.request(email);
+  }
+
+  @Public()
+  @Post('password-reset')
+  @HttpCode(HttpStatus.ACCEPTED)
+  async reset(
+    @Body({ schema: authResetPasswordRequestSchema }) { token, password }: AuthResetPasswordRequest,
+  ): Promise<AuthSessionMfaVerifyRequest> {
+    const result: PasswordResetResult | null = await this.passwordResetService.reset(token, password, { signIn: true });
+
+    if (!result) {
+      throw new BadRequestException('Invalid or expired link');
+    }
+
+    return { mfa: result.signedIn?.session.mfa };
   }
 }
