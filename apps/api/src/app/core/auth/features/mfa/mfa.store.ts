@@ -42,7 +42,7 @@ export class MfaStore implements MfaStoreInterface {
     // claim. GREATEST() over the conflicting row is beyond the upsert API, so this one is SQL.
     await this.manager.query(
       `INSERT INTO mfa_authenticators (user_id, secret, confirmed, pending_secret, last_used_step)
-       VALUES ($1, $2, $3, $4, $5)
+       VALUES (?, ?, ?, ?, ?)
        ON CONFLICT (user_id) DO UPDATE SET
          secret = EXCLUDED.secret,
          confirmed = EXCLUDED.confirmed,

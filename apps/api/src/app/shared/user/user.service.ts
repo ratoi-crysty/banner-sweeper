@@ -33,7 +33,7 @@ export class UserService {
 
   async findCredentials(email: string): Promise<UserCredentials | undefined> {
     const entity = (await this.repo.findOne({
-      where: { email },
+      where: this.normalizeDetails({ email }),
       select: { id: true, email: true, passwordHash: true },
     })) as UserCredentials | null;
 
@@ -41,26 +41,13 @@ export class UserService {
   }
 
   async create(details: Omit<UserEntity, 'id' | 'toJSON'>): Promise<UserEntity> {
-    const item: UserEntity = this.repo.create(details);
+    const item: UserEntity = this.repo.create(this.normalizeDetails(details));
 
     return this.repo.save(item);
   }
 
   async patch(id: string, details: Partial<Omit<UserEntity, 'id' | 'toJSON'>>): Promise<void> {
-    const changes = {
-      ...details,
-    };
-
-    if (changes.email) {
-      changes.email = normalizeEmail(changes.email);
-    }
-
-    await this.repo.update(
-      { id },
-      {
-        ...details,
-      },
-    );
+    await this.repo.update({ id }, this.normalizeDetails(details));
   }
 
   async getByEmail(email: string): Promise<UserEntity> {
@@ -74,7 +61,7 @@ export class UserService {
   }
 
   async findByEmail(email: string): Promise<UserEntity | undefined> {
-    const item: UserEntity | null = await this.repo.findOneBy({ email: normalizeEmail(email) });
+    const item: UserEntity | null = await this.repo.findOneBy(this.normalizeDetails({ email }));
 
     return item ?? undefined;
   }
@@ -85,5 +72,17 @@ export class UserService {
 
   async delete(id: string): Promise<DeleteResult> {
     return this.repo.delete({ id });
+  }
+
+  protected normalizeDetails<T extends Partial<UserEntity>>(details: T): T {
+    const changes: T = {
+      ...details,
+    };
+
+    if (changes.email) {
+      changes.email = normalizeEmail(changes.email);
+    }
+
+    return changes;
   }
 }

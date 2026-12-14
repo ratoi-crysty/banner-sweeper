@@ -40,12 +40,21 @@ export const authVerifyEmailRequestSchema = z.object({
   token: z.string(),
 });
 export const authVerifyEmailResponseSchema = z.object({
-  email: z.string(),
+  email: z.email(),
   emailVerified: z.boolean(),
 });
 
 export const authEmailRequestSchema = z.object({
   email: z.email(),
+});
+
+export const authChangeEmailRequestSchema = z.object({
+  password: z.string(),
+  email: z.email(),
+});
+
+export const authDeleteAccountRequestSchema = z.object({
+  password: z.string(),
 });
 
 export const authResetPasswordRequestSchema = z.object({
@@ -81,13 +90,13 @@ export const authMfaDisableRequestSchema = authMfaConfirmResponseSchema;
 
 export const authInvitationSchema = z.object({
   id: z.string(),
-  email: z.string(),
+  email: z.email(),
   createdAt: z.string(),
   expiresAt: z.string(),
 });
 
 export const authInvitationCreateRequestSchema = z.object({
-  email: z.string(),
+  email: z.email(),
 });
 
 export const authInvitationCreateUserRequestSchema = authUserCreateRequestSchema.extend({
@@ -105,6 +114,8 @@ export type AuthSessionMfaVerifyRequest = z.infer<typeof authSessionMfaVerifyReq
 export type AuthVerifyEmailRequest = z.infer<typeof authVerifyEmailRequestSchema>;
 export type AuthVerifyEmailResponse = z.infer<typeof authVerifyEmailResponseSchema>;
 export type AuthEmailRequest = z.infer<typeof authEmailRequestSchema>;
+export type AuthChangeEmailRequest = z.infer<typeof authChangeEmailRequestSchema>;
+export type AuthDeleteAccountRequest = z.infer<typeof authDeleteAccountRequestSchema>;
 export type AuthResetPasswordRequest = z.infer<typeof authResetPasswordRequestSchema>;
 export type AuthChangePasswordRequest = z.infer<typeof authChangePasswordRequestSchema>;
 export type AuthTokenRefreshRequest = z.infer<typeof authTokenRefreshRequestSchema>;

@@ -6,7 +6,7 @@ export class UserEntity implements UserModel {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 
-  @Column('text')
+  @Column({ type: 'text', unique: true })
   email!: string;
 
   @Column('text')

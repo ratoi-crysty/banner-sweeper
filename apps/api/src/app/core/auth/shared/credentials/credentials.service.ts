@@ -39,7 +39,7 @@ export class CredentialsService {
       roles: [UserRole.User],
     };
 
-    // First user, requires no email-token verification and it's automatically an admin
+    // First user, requires no email verification and it's automatically an admin
     if (!usersCount) {
       details.emailVerified = true;
       details.roles.push(UserRole.Admin);
@@ -94,7 +94,7 @@ export class CredentialsService {
     const user: UserCredentials | undefined = await this.verify(email, password);
 
     if (!user) {
-      throw new UnauthorizedException('Invalid email-token or password');
+      throw new UnauthorizedException('Invalid email or password');
     }
 
     return user;

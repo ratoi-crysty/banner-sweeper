@@ -9,7 +9,7 @@ import { UserEntity } from '../../../../shared/user/user.entity';
 import { Can } from '@nestjs/authorization';
 
 @Can.Anyone()
-@Controller('auth/email-token')
+@Controller('auth/email-verification')
 export class EmailVerificationController {
   constructor(protected readonly emailVerificationService: EmailVerificationService) {}
 

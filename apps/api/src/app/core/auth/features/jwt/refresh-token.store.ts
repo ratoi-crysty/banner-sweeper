@@ -7,7 +7,9 @@ import { withoutNulls } from '../../../../shared/utils/object.utils';
 import { DataSource, IsNull, LessThanOrEqual } from 'typeorm';
 import { RefreshTokenEntity } from './refresh.entity';
 import { Json } from '../../shared/auth-data.types';
+import { Injectable } from '@nestjs/common';
 
+@Injectable()
 export class RefreshTokenStore implements RefreshTokenStoreInterface {
   constructor(
     protected readonly dataSource: DataSource,
@@ -52,11 +54,6 @@ export class RefreshTokenStore implements RefreshTokenStoreInterface {
     await this.revokeRefreshTokens('userId', userId);
   }
 
-  /**
-   * Locks the rows in id order before updating them. Parallel refreshes of a reused token each
-   * revoke the family, and two multi-row UPDATEs that lock the same rows in different orders
-   * deadlock: the loser would answer with a 500 instead of a 401.
-   */
   protected async revokeRefreshTokens(column: 'familyId' | 'userId', value: string): Promise<void> {
     await this.manager.update(RefreshTokenEntity, { [column]: value }, { revoked: true });
   }

@@ -4,12 +4,15 @@ import { HttpAdapterHost, NestFactory } from '@nestjs/core';
 import { AppModule } from './app/app.module';
 import { setupSwagger } from './swagger';
 import { UniqueViolationFilter } from './app/core/filters/unique-violation.filter';
+import { NestExpressApplication } from '@nestjs/platform-express';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const globalPrefix = 'api';
 
   const { httpAdapter } = app.get(HttpAdapterHost);
+
+  app.set('trust proxy', process.env['TRUST_PROXY'] ?? 'loopback'); // e.g. 1, or 'loopback, 172.16.0.0/12' for Docker
 
   app.setGlobalPrefix(globalPrefix);
   app.useGlobalFilters(new UniqueViolationFilter(httpAdapter));

@@ -11,6 +11,10 @@ export const authConfigFactory = (): AuthModuleOptions => {
 
   const issuer = 'https://banner-sweeper.personal-homelab.com';
 
+  const adminEmail = process.env['ADMIN_EMAIL'];
+  const adminName = process.env['ADMIN_NAME'];
+  const adminPassword = process.env['ADMIN_PASSWORD'];
+
   return {
     registerType: 'invitation',
     session: {
@@ -28,6 +32,14 @@ export const authConfigFactory = (): AuthModuleOptions => {
       issuer,
       encryption: { keys: [getEnvOrThrow('TOTP_ENCRYPTION_KEY')] },
     },
+    adminDetails:
+      adminEmail && adminName && adminPassword
+        ? {
+            email: adminEmail,
+            password: adminPassword,
+            name: adminName,
+          }
+        : undefined,
   };
 };
 

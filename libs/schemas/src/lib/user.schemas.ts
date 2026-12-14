@@ -7,7 +7,8 @@ export enum UserRole {
 
 export const userSchema = z.object({
   id: z.string(),
-  email: z.string(),
+  email: z.email(),
+  name: z.string(),
   emailVerified: z.boolean(),
   roles: z.array(z.enum(UserRole)),
 });

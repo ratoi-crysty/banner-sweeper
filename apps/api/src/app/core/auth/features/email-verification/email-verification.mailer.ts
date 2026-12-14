@@ -11,8 +11,8 @@ class EmailVerificationMail implements Mailable<EmailVerificationLink> {
     url,
   }: EmailVerificationLink): MailContent | MailTemplateContent | Promise<MailContent | MailTemplateContent> {
     return {
-      subject: 'Confirm your email-token address',
-      template: 'verify-email-token',
+      subject: 'Confirm your email address',
+      template: 'verify-email',
       context: { url },
     };
   }

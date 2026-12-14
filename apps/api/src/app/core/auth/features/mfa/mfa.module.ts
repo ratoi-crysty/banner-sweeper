@@ -7,9 +7,7 @@ import { MfaFailureEntity } from './mfa-failure.entity';
 import { MfaController } from './mfa.controller';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([MfaAuthenticatorEntity, MfaAuthenticatorEntity, MfaRecoveryCodeEntity, MfaFailureEntity]),
-  ],
+  imports: [TypeOrmModule.forFeature([MfaAuthenticatorEntity, MfaRecoveryCodeEntity, MfaFailureEntity])],
   controllers: [MfaController],
   providers: [MfaStore],
 })

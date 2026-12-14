@@ -10,6 +10,7 @@ import { UserCredentials } from '../../../../shared/user/user.types';
 import { CredentialsService } from '../../shared/credentials/credentials.service';
 import { Can } from '@nestjs/authorization';
 import { UserEntity } from '../../../../shared/user/user.entity';
+import { minutes, Throttle } from '@nestjs/throttler';
 
 @Can.Anyone()
 @Controller('auth/token')
@@ -19,6 +20,10 @@ export class JwtController {
     protected readonly tokenService: TokenService,
   ) {}
 
+  @Throttle({
+    default: { limit: 30, ttl: minutes(15) },
+    account: { limit: 5, ttl: minutes(15) },
+  })
   @Public()
   @Post('issue')
   async issue(
@@ -41,6 +46,7 @@ export class JwtController {
     return this.tokenService.refresh(refreshToken);
   }
 
+  @Public()
   @Delete('revoke')
   @HttpCode(HttpStatus.NO_CONTENT)
   async revoke(

@@ -24,7 +24,7 @@ export class EmailTokenStore implements AuthEmailTokenStore {
     });
   }
 
-  // Password reset and email-token verification links
+  // Password reset and email verification links
 
   async saveEmailToken(record: EmailTokenRecord): Promise<void> {
     await this.manager.insert(EmailTokenEntity, { ...record, fingerprint: record.fingerprint ?? null });

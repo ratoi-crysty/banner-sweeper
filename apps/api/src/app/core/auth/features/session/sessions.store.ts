@@ -3,7 +3,9 @@ import { withoutNulls } from '../../../../shared/utils/object.utils';
 import { DataSource, LessThan, LessThanOrEqual } from 'typeorm';
 import { SessionEntity } from './session.entity';
 import { Json } from '../../shared/auth-data.types';
+import { Injectable } from '@nestjs/common';
 
+@Injectable()
 export class SessionsStore implements SessionStoreInterface {
   constructor(
     protected readonly dataSource: DataSource,
