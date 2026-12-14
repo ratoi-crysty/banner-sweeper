@@ -18,7 +18,7 @@ import { CredentialsService } from '../../shared/credentials/credentials.service
 import { UserEntity } from '../../../../shared/user/user.entity';
 
 @Can(UserRolePolicy, 'admin')
-@Controller('user-management')
+@Controller('auth/user-management')
 export class UserManagementController {
   constructor(
     protected readonly userService: UserService,
