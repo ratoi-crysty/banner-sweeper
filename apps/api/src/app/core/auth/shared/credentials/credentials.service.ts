@@ -1,18 +1,27 @@
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { UserService } from '../../../../shared/user/user.service';
-import { PasswordHasher } from '@nestjs/authentication';
+import { PasswordHasher, SessionService, TokenService } from '@nestjs/authentication';
 import { UserRole } from '@banner-sweeper/schemas';
 import { UserEntity } from '../../../../shared/user/user.entity';
 import { UserCredentials } from '../../../../shared/user/user.types';
+
+export interface CredentialsRegisterDetails {
+  email: string;
+  password: string;
+  name: string;
+  emailVerified?: boolean;
+}
 
 @Injectable()
 export class CredentialsService {
   constructor(
     protected readonly userService: UserService,
     protected readonly passwordHasher: PasswordHasher,
+    protected readonly tokenService: TokenService,
+    protected readonly sessionService: SessionService,
   ) {}
 
-  async register(email: string, password: string): Promise<UserEntity> {
+  async register({ email, name, password, emailVerified = false }: CredentialsRegisterDetails): Promise<UserEntity> {
     const usersCount = await this.userService.count();
     const user = await this.userService.findByEmail(email);
 
@@ -24,7 +33,8 @@ export class CredentialsService {
 
     const details: Omit<UserEntity, 'id' | 'toJSON'> = {
       email,
-      emailVerified: false,
+      name,
+      emailVerified,
       passwordHash,
       roles: [UserRole.User],
     };
@@ -38,16 +48,25 @@ export class CredentialsService {
     return this.userService.create(details);
   }
 
-  async updatePassword(email: string, oldPassword: string, newPassword: string): Promise<void> {
-    const verifyStatus: UserCredentials | undefined = await this.verify(email, oldPassword);
-
-    if (!verifyStatus) {
-      throw new UnauthorizedException('Invalid password!');
-    }
-
+  async updatePassword(id: string, newPassword: string): Promise<void> {
     const passwordHash: string = await this.passwordHasher.hash(newPassword);
 
-    await this.userService.updatePassword(verifyStatus.id, passwordHash);
+    await this.userService.patch(id, { passwordHash });
+    await this.revokeAll(id);
+  }
+
+  async updateEmail(id: string, newEmail: string, emailVerified = false): Promise<void> {
+    if (await this.userService.findByEmail(newEmail)) {
+      throw new ConflictException('Email already registered');
+    }
+
+    await this.userService.patch(id, { email: newEmail, emailVerified });
+    await this.revokeAll(id);
+  }
+
+  async deleteUser(id: string): Promise<void> {
+    await this.userService.delete(id);
+    await this.revokeAll(id);
   }
 
   async verify(email: string, password: string): Promise<UserCredentials | undefined> {
@@ -64,7 +83,8 @@ export class CredentialsService {
     }
 
     if (this.passwordHasher.needsRehash(found.passwordHash)) {
-      await this.userService.updatePassword(found.id, await this.passwordHasher.hash(password));
+      const passwordHash: string = await this.passwordHasher.hash(password);
+      await this.userService.patch(found.id, { passwordHash });
     }
 
     return found;
@@ -78,5 +98,10 @@ export class CredentialsService {
     }
 
     return user;
+  }
+
+  protected async revokeAll(id: string): Promise<void> {
+    console.log('Revoke all', id);
+    await Promise.all([this.tokenService.revokeAll(id), this.sessionService.revokeAll(id)]);
   }
 }

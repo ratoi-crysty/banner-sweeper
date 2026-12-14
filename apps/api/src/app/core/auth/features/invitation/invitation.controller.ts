@@ -14,7 +14,6 @@ import {
   idParamsSchema,
 } from '@banner-sweeper/schemas';
 import { InvitationEntity } from './invitation.entity';
-import { UserService } from '../../../../shared/user/user.service';
 
 @Can(UserRolePolicy, 'admin')
 @Controller('auth/invitation')
@@ -22,7 +21,6 @@ export class InvitationController {
   constructor(
     protected readonly invitationsService: InvitationsService,
     protected readonly credentialsService: CredentialsService,
-    protected readonly userService: UserService,
   ) {}
 
   @Post()
@@ -43,7 +41,7 @@ export class InvitationController {
   @HttpCode(HttpStatus.CREATED)
   async createUser(
     @Body({ schema: authInvitationCreateUserRequestSchema })
-    { email, password, invitation }: AuthInvitationCreateUserRequest,
+    { email, name, password, invitation }: AuthInvitationCreateUserRequest,
   ): Promise<void> {
     const validInvitation: InvitationEntity | undefined = await this.invitationsService.getValidInvitation(
       email,
@@ -54,8 +52,7 @@ export class InvitationController {
       throw new UnauthorizedException('Invitation is invalid or expired!');
     }
 
-    const user = await this.credentialsService.register(email, password);
-    await this.userService.markAsVerified(user.id, user.email);
+    await this.credentialsService.register({ email, password, name, emailVerified: true });
     await this.invitationsService.delete(validInvitation.id);
   }
 }

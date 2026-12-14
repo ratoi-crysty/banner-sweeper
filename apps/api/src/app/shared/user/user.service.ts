@@ -9,6 +9,12 @@ import { normalizeEmail } from './user.utils';
 export class UserService {
   constructor(@InjectRepository(UserEntity) protected readonly repo: Repository<UserEntity>) {}
 
+  async getList(page: number, itemsPerPage: number): Promise<UserEntity[]> {
+    const skip = (page - 1) * itemsPerPage;
+
+    return this.repo.find({ skip, take: itemsPerPage });
+  }
+
   async getItem(id: string): Promise<UserEntity> {
     const item: UserEntity | undefined = await this.findItem(id);
 
@@ -40,24 +46,21 @@ export class UserService {
     return this.repo.save(item);
   }
 
-  async updatePassword(id: string, passwordHash: string): Promise<UserEntity> {
-    return this.update(id, { passwordHash });
-  }
+  async patch(id: string, details: Partial<Omit<UserEntity, 'id' | 'toJSON'>>): Promise<void> {
+    const changes = {
+      ...details,
+    };
 
-  updateEmail(id: string, email: string): Promise<UserEntity> {
-    return this.update(id, { email: normalizeEmail(email), emailVerified: false });
-  }
-
-  async markAsVerified(id: string, email: string): Promise<boolean> {
-    const user = await this.getItem(id);
-
-    if (user.email !== normalizeEmail(email)) {
-      return false;
+    if (changes.email) {
+      changes.email = normalizeEmail(changes.email);
     }
 
-    await this.update(id, { emailVerified: true });
-
-    return true;
+    await this.repo.update(
+      { id },
+      {
+        ...details,
+      },
+    );
   }
 
   async getByEmail(email: string): Promise<UserEntity> {
@@ -78,14 +81,6 @@ export class UserService {
 
   count(): Promise<number> {
     return this.repo.count();
-  }
-
-  protected async update(id: string, details: Partial<Omit<UserEntity, 'id'>>) {
-    const item: UserEntity = await this.getItem(id);
-
-    Object.assign(item, details);
-
-    return this.repo.save(item);
   }
 
   async delete(id: string): Promise<DeleteResult> {

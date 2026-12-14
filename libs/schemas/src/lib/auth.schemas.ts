@@ -16,8 +16,9 @@ const mfaCodeSchema = z.object({
   recoveryCode: z.string().optional(),
 });
 
-export const authSessionSignUpRequestSchema = z.object({
+export const authUserCreateRequestSchema = z.object({
   email: z.email(),
+  name: z.string(),
   password: passwordSchema,
 });
 
@@ -89,11 +90,15 @@ export const authInvitationCreateRequestSchema = z.object({
   email: z.string(),
 });
 
-export const authInvitationCreateUserRequestSchema = authSessionSignUpRequestSchema.extend({
+export const authInvitationCreateUserRequestSchema = authUserCreateRequestSchema.extend({
   invitation: z.string(),
 });
 
-export type AuthSessionSignUpRequest = z.infer<typeof authSessionSignUpRequestSchema>;
+export const authUserManagementUpdatedPasswordRequestSchema = z.object({
+  password: passwordSchema,
+});
+
+export type AuthUserCreateRequest = z.infer<typeof authUserCreateRequestSchema>;
 export type AuthSessionSignInRequest = z.infer<typeof authSessionSignInRequestSchema>;
 export type AuthSessionSignInResponse = z.infer<typeof authSessionSignInResponseSchema>;
 export type AuthSessionMfaVerifyRequest = z.infer<typeof authSessionMfaVerifyRequestSchema>;
@@ -111,3 +116,4 @@ export type AuthTokenIssueRequest = z.infer<typeof authTokenIssueRequestSchema>;
 export type AuthInvitationModel = z.infer<typeof authInvitationSchema>;
 export type AuthInvitationCreateRequest = z.infer<typeof authInvitationCreateRequestSchema>;
 export type AuthInvitationCreateUserRequest = z.infer<typeof authInvitationCreateUserRequestSchema>;
+export type AuthUserManagementUpdatedPasswordRequest = z.infer<typeof authUserManagementUpdatedPasswordRequestSchema>;

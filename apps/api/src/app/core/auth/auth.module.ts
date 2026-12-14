@@ -16,9 +16,10 @@ import { MfaModule } from './features/mfa/mfa.module';
 import { AuthenticationModule, AuthenticationModuleForRootOptions } from '@nestjs/authentication';
 import { AuthorizationGuard, AuthorizationModule } from '@nestjs/authorization';
 import { APP_GUARD, APP_PIPE } from '@nestjs/core';
-import { HAS_EMAIL_KEY } from './shared/auth.config';
+import { HAS_EMAIL_VERIFICATION_KEY } from './shared/auth.config';
 import { EmailVerificationModule } from './features/email-verification/email-verification.module';
 import { PasswordResetModule } from './features/password-reset/password-reset.module';
+import { UserManagementModule } from './features/user-management/user-management.module';
 
 export type RegisterType = 'open' | 'invitation';
 
@@ -40,6 +41,7 @@ export class AuthModule implements OnModuleInit {
         AuthorizationModule.forRoot({
           globalGuard: false,
         }),
+        UserManagementModule,
         UserModule,
         CredentialsModule,
         TypeOrmModule.forFeature([RefreshTokenEntity]),
@@ -55,7 +57,7 @@ export class AuthModule implements OnModuleInit {
         UserRolePolicy,
         { provide: APP_GUARD, useClass: AuthorizationGuard },
         { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },
-        { provide: HAS_EMAIL_KEY, useValue: !!authOptions.emailVerification },
+        { provide: HAS_EMAIL_VERIFICATION_KEY, useValue: !!authOptions.emailVerification },
       ],
       controllers: [AuthController],
     };
@@ -73,8 +75,11 @@ export class AuthModule implements OnModuleInit {
       return;
     }
 
-    const user = await this.credentialsService.register('admin@admin.com', 'Admin1234!');
-
-    await this.userService.markAsVerified(user.id, user.email);
+    await this.credentialsService.register({
+      email: 'admin@admin.com',
+      password: 'Admin1234!',
+      name: 'Owner',
+      emailVerified: true,
+    });
   }
 }

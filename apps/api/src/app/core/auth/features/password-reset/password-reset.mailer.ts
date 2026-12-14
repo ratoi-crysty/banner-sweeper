@@ -43,6 +43,6 @@ export class PasswordResetMailer extends PasswordResetHandler {
   }
 
   override async updatePassword(userId: string, passwordHash: string): Promise<void> {
-    await this.userService.updatePassword(userId, passwordHash);
+    await this.userService.patch(userId, { passwordHash });
   }
 }

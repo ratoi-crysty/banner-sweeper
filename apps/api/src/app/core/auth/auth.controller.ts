@@ -1,27 +1,35 @@
-import { Body, ConflictException, Controller, Get, HttpCode, HttpStatus, Inject, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Patch,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Authenticate, CurrentUser, EmailVerificationService } from '@nestjs/authentication';
 import {
   type AuthChangePasswordRequest,
   authChangePasswordRequestSchema,
   type AuthEmailRequest,
   type UserModel,
-  UserRole,
   userSchema,
 } from '@banner-sweeper/schemas';
-import { UserService } from '../../shared/user/user.service';
 import { UserEntity } from '../../shared/user/user.entity';
 import { Can } from '@nestjs/authorization';
 import { CredentialsService } from './shared/credentials/credentials.service';
-import { HAS_EMAIL_KEY } from './shared/auth.config';
+import { HAS_EMAIL_VERIFICATION_KEY } from './shared/auth.config';
+import { UserCredentials } from '../../shared/user/user.types';
 
 @Can.Anyone()
 @Controller('auth')
 export class AuthController {
   constructor(
-    protected readonly userService: UserService,
     protected readonly emailVerificationService: EmailVerificationService,
     protected readonly credentialsService: CredentialsService,
-    @Inject(HAS_EMAIL_KEY) protected readonly hasEmailFunctionality: boolean,
+    @Inject(HAS_EMAIL_VERIFICATION_KEY) protected readonly hasEmailFunctionality: boolean,
   ) {}
 
   @Authenticate({ verifiedEmail: false })
@@ -36,31 +44,34 @@ export class AuthController {
   }
 
   @Patch('email')
-  async changeEmail(@CurrentUser('id') userId: string, @Body() body: AuthEmailRequest) {
-    if (await this.userService.findByEmail(body.email)) {
-      throw new ConflictException('Email already registered');
-    }
+  async changeEmail(@CurrentUser() user: UserEntity, @Body() body: AuthEmailRequest) {
+    await this.credentialsService.updateEmail(user.id, body.email, !this.hasEmailFunctionality);
 
-    const user: UserEntity = await this.userService.updateEmail(userId, body.email);
-
-    if (user.roles.includes(UserRole.Admin) || !this.hasEmailFunctionality) {
-      user.emailVerified = true;
-
-      await this.userService.markAsVerified(user.id, body.email);
-    } else {
+    if (this.hasEmailFunctionality) {
       // The new address is unverified until the customer uses this link.
-      await this.emailVerificationService.send(user);
+      await this.emailVerificationService.send({ id: user.id, email: body.email });
     }
+
     return user;
   }
 
-  @Post('password-change')
-  @HttpCode(HttpStatus.ACCEPTED)
-  @Authenticate()
+  @Patch('password')
   async change(
     @CurrentUser() user: UserEntity,
     @Body({ schema: authChangePasswordRequestSchema }) { oldPassword, newPassword }: AuthChangePasswordRequest,
   ): Promise<void> {
-    await this.credentialsService.updatePassword(user.email, oldPassword, newPassword);
+    const verifyStatus: UserCredentials | undefined = await this.credentialsService.verify(user.email, oldPassword);
+
+    if (!verifyStatus) {
+      throw new UnauthorizedException('Invalid password!');
+    }
+
+    await this.credentialsService.updatePassword(user.id, newPassword);
+  }
+
+  @Delete()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async delete(@CurrentUser() user: UserEntity): Promise<void> {
+    await this.credentialsService.deleteUser(user.id);
   }
 }

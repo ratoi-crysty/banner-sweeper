@@ -9,6 +9,9 @@ export class UserEntity implements UserModel {
   @Column('text')
   email!: string;
 
+  @Column('text')
+  name!: string;
+
   @Column('text', { select: false })
   passwordHash?: string;
 

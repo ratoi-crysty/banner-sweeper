@@ -1,5 +1,5 @@
-import { Body, Controller, Post } from '@nestjs/common';
-import { Public, TokenPair, TokenService } from '@nestjs/authentication';
+import { Body, Controller, Delete, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { CurrentUser, Public, TokenPair, TokenService } from '@nestjs/authentication';
 import {
   type AuthTokenIssueRequest,
   authTokenIssueRequestSchema,
@@ -9,6 +9,7 @@ import {
 import { UserCredentials } from '../../../../shared/user/user.types';
 import { CredentialsService } from '../../shared/credentials/credentials.service';
 import { Can } from '@nestjs/authorization';
+import { UserEntity } from '../../../../shared/user/user.entity';
 
 @Can.Anyone()
 @Controller('auth/token')
@@ -38,5 +39,19 @@ export class JwtController {
     @Body({ schema: authTokenRefreshRequestSchema }) { refreshToken }: AuthTokenRefreshRequest,
   ): Promise<TokenPair> {
     return this.tokenService.refresh(refreshToken);
+  }
+
+  @Delete('revoke')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async revoke(
+    @Body({ schema: authTokenRefreshRequestSchema }) { refreshToken }: AuthTokenRefreshRequest,
+  ): Promise<void> {
+    await this.tokenService.revoke(refreshToken);
+  }
+
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Delete('revoke-all')
+  async revokeAll(@CurrentUser() user: UserEntity) {
+    await this.tokenService.revokeAll(user.id);
   }
 }
