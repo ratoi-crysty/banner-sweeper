@@ -1,8 +1,8 @@
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from 'typeorm';
-import { AuthInvitationModel } from '@banner-sweeper/schemas';
+import { InvitationEntityOutput } from './invitation.schemas';
 
 @Entity()
-export class InvitationEntity implements AuthInvitationModel {
+export class InvitationEntity implements InvitationEntityOutput {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 
@@ -10,8 +10,8 @@ export class InvitationEntity implements AuthInvitationModel {
   email!: string;
 
   @CreateDateColumn()
-  createdAt!: string;
+  createdAt!: Date;
 
   @Column('datetime')
-  expiresAt!: string;
+  expiresAt!: Date;
 }

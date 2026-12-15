@@ -1,14 +1,4 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  HttpCode,
-  HttpStatus,
-  Inject,
-  Patch,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Body, Controller, Delete, ForbiddenException, Get, HttpCode, HttpStatus, Inject, Patch } from '@nestjs/common';
 import { Authenticate, CurrentUser, EmailVerificationService } from '@nestjs/authentication';
 import {
   type AuthChangeEmailRequest,
@@ -25,7 +15,7 @@ import { Can } from '@nestjs/authorization';
 import { CredentialsService } from './shared/credentials/credentials.service';
 import { AUTH_HAS_EMAIL_VERIFICATION_KEY } from './shared/auth.config';
 import { UserCredentials } from '../../shared/user/user.types';
-import { minutes, Throttle } from '@nestjs/throttler';
+import { Reauth } from './decorators/reauth.decorator';
 
 @Can.Anyone()
 @Controller('auth')
@@ -42,16 +32,13 @@ export class AuthController {
     return user;
   }
 
+  @Reauth()
   @Patch('email')
   async changeEmail(
     @CurrentUser() user: UserEntity,
     @Body({ schema: authChangeEmailRequestSchema }) body: AuthChangeEmailRequest,
-  ) {
-    const verifyStatus: UserCredentials | undefined = await this.credentialsService.verify(user.email, body.password);
-
-    if (!verifyStatus) {
-      throw new UnauthorizedException('Invalid password!');
-    }
+  ): Promise<void> {
+    await this.assertPasswordValidation(user.email, body.password);
 
     await this.credentialsService.updateEmail(user.id, body.email, !this.hasEmailFunctionality);
 
@@ -59,42 +46,34 @@ export class AuthController {
       // The new address is unverified until the customer uses this link.
       await this.emailVerificationService.send({ id: user.id, email: body.email });
     }
-
-    return user;
   }
 
-  @Throttle({
-    default: { limit: 5, ttl: minutes(15) },
-  })
+  @Reauth()
   @Patch('password')
   async change(
     @CurrentUser() user: UserEntity,
     @Body({ schema: authChangePasswordRequestSchema }) { oldPassword, newPassword }: AuthChangePasswordRequest,
   ): Promise<void> {
-    const verifyStatus: UserCredentials | undefined = await this.credentialsService.verify(user.email, oldPassword);
-
-    if (!verifyStatus) {
-      throw new UnauthorizedException('Invalid password!');
-    }
-
+    await this.assertPasswordValidation(user.email, oldPassword);
     await this.credentialsService.updatePassword(user.id, newPassword);
   }
 
-  @Throttle({
-    default: { limit: 5, ttl: minutes(15) },
-  })
+  @Reauth()
   @Delete()
   @HttpCode(HttpStatus.NO_CONTENT)
   async delete(
     @CurrentUser() user: UserEntity,
     @Body({ schema: authDeleteAccountRequestSchema }) { password }: AuthDeleteAccountRequest,
   ): Promise<void> {
-    const verifyStatus: UserCredentials | undefined = await this.credentialsService.verify(user.email, password);
+    await this.assertPasswordValidation(user.email, password);
+    await this.credentialsService.deleteUser(user.id);
+  }
+
+  protected async assertPasswordValidation(email: string, password: string): Promise<void> {
+    const verifyStatus: UserCredentials | undefined = await this.credentialsService.verify(email, password);
 
     if (!verifyStatus) {
-      throw new UnauthorizedException('Invalid password!');
+      throw new ForbiddenException('Invalid password!');
     }
-
-    await this.credentialsService.deleteUser(user.id);
   }
 }

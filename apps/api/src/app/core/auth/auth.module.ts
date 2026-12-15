@@ -1,4 +1,12 @@
-import { DynamicModule, Inject, Logger, Module, OnModuleInit, StandardSchemaValidationPipe } from '@nestjs/common';
+import {
+  DynamicModule,
+  ExecutionContext,
+  Inject,
+  Logger,
+  Module,
+  OnModuleInit,
+  StandardSchemaValidationPipe,
+} from '@nestjs/common';
 import { AuthenticationModule, AuthenticationModuleForRootOptions } from '@nestjs/authentication';
 import { AuthorizationGuard, AuthorizationModule } from '@nestjs/authorization';
 import { minutes, normalizeIp, ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
@@ -17,15 +25,20 @@ import { JwtModule } from './features/jwt/jwt.module';
 import { RefreshTokenEntity } from './features/jwt/refresh.entity';
 import { MfaModule } from './features/mfa/mfa.module';
 import { APP_GUARD, APP_PIPE } from '@nestjs/core';
-import { AUTH_ADMIN_DETAILS, AUTH_HAS_EMAIL_VERIFICATION_KEY } from './shared/auth.config';
+import {
+  AUTH_ADMIN_DETAILS,
+  AUTH_HAS_EMAIL_VERIFICATION_KEY,
+  AUTH_REGISTER_TYPE,
+  RegisterType,
+} from './shared/auth.config';
 import { EmailVerificationModule } from './features/email-verification/email-verification.module';
 import { PasswordResetModule } from './features/password-reset/password-reset.module';
 import { UserManagementModule } from './features/user-management/user-management.module';
 import { accountEmail } from './shared/auth.utils';
 import { AppAuthGuard } from './guards/app-auth.guard';
 import { AuthUserCreateRequest } from '@banner-sweeper/schemas';
-
-export type RegisterType = 'open' | 'invitation';
+import { AUTH_REAUTH_KEY } from './decorators/reauth.decorator';
+import { AuthConfigModule } from './shared/config/auth-config.module';
 
 export interface AuthModuleOptions extends AuthenticationModuleForRootOptions {
   registerType: RegisterType;
@@ -50,6 +63,14 @@ export class AuthModule implements OnModuleInit {
             skipIf: (context) => !accountEmail(context.switchToHttp().getRequest()),
             getTracker: (req) => `${accountEmail(req)}|${normalizeIp(req.ip)}`,
           },
+          {
+            name: 'reauth',
+            ttl: minutes(15),
+            limit: 5,
+            skipIf: (context: ExecutionContext): boolean => !Reflect.getMetadata(AUTH_REAUTH_KEY, context.getHandler()),
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            getTracker: (req: Record<string, any>): string => req.user.id,
+          },
         ]),
         AuthenticationModule.forRoot({
           ...authOptions,
@@ -58,9 +79,14 @@ export class AuthModule implements OnModuleInit {
         AuthorizationModule.forRoot({
           globalGuard: false,
         }),
+        AuthConfigModule.forRoot([
+          { provide: AUTH_HAS_EMAIL_VERIFICATION_KEY, useValue: !!authOptions.emailVerification },
+          { provide: AUTH_ADMIN_DETAILS, useValue: adminDetails },
+          { provide: AUTH_REGISTER_TYPE, useValue: registerType },
+        ]),
+        CredentialsModule,
         UserManagementModule,
         UserModule,
-        CredentialsModule,
         TypeOrmModule.forFeature([RefreshTokenEntity]),
         registerType === 'invitation' ? InvitationModule : RegisterModule,
         (authOptions.emailVerification || authOptions.passwordReset) && EmailTokenModules,
@@ -76,8 +102,6 @@ export class AuthModule implements OnModuleInit {
         { provide: APP_GUARD, useClass: AuthorizationGuard },
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },
-        { provide: AUTH_HAS_EMAIL_VERIFICATION_KEY, useValue: !!authOptions.emailVerification },
-        { provide: AUTH_ADMIN_DETAILS, useValue: adminDetails },
       ],
       controllers: [AuthController],
     };

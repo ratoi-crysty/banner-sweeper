@@ -1,9 +1,11 @@
-import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { UserService } from '../../../../shared/user/user.service';
 import { PasswordHasher, SessionService, TokenService } from '@nestjs/authentication';
 import { UserRole } from '@banner-sweeper/schemas';
 import { UserEntity } from '../../../../shared/user/user.entity';
 import { UserCredentials } from '../../../../shared/user/user.types';
+import { AUTH_REGISTER_TYPE, type RegisterType } from '../auth.config';
+import { randomBytes } from 'node:crypto';
 
 export interface CredentialsRegisterDetails {
   email: string;
@@ -14,12 +16,23 @@ export interface CredentialsRegisterDetails {
 
 @Injectable()
 export class CredentialsService {
+  protected fakePasswordHash: string | undefined;
+  protected logger = new Logger(CredentialsService.name);
+
   constructor(
     protected readonly userService: UserService,
     protected readonly passwordHasher: PasswordHasher,
     protected readonly tokenService: TokenService,
     protected readonly sessionService: SessionService,
-  ) {}
+    @Inject(AUTH_REGISTER_TYPE) protected readonly registerType: RegisterType,
+  ) {
+    this.passwordHasher
+      .hash(randomBytes(32).toString('base64url'))
+      .then((hash: string) => {
+        this.fakePasswordHash = hash;
+      })
+      .catch((err) => this.logger.error(err));
+  }
 
   async register({ email, name, password, emailVerified = false }: CredentialsRegisterDetails): Promise<UserEntity> {
     const usersCount = await this.userService.count();
@@ -73,6 +86,11 @@ export class CredentialsService {
     const found = await this.userService.findCredentials(email);
 
     if (!found) {
+      if (this.registerType === 'invitation') {
+        // This is to prevent account email sniffing, by guessing based on response time difference
+        await this.fakeVerify(password);
+      }
+
       return;
     }
 
@@ -101,7 +119,14 @@ export class CredentialsService {
   }
 
   protected async revokeAll(id: string): Promise<void> {
-    console.log('Revoke all', id);
     await Promise.all([this.tokenService.revokeAll(id), this.sessionService.revokeAll(id)]);
+  }
+
+  protected async fakeVerify(password: string): Promise<void> {
+    if (!this.fakePasswordHash) {
+      return;
+    }
+
+    await this.passwordHasher.verify(password, this.fakePasswordHash);
   }
 }

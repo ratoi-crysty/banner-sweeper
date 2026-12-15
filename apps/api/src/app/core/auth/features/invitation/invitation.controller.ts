@@ -14,6 +14,7 @@ import {
   idParamsSchema,
 } from '@banner-sweeper/schemas';
 import { InvitationEntity } from './invitation.entity';
+import { invitationEntitySchema } from './invitation.schemas';
 
 @Can(UserRolePolicy, 'admin')
 @Controller('auth/invitation')
@@ -24,10 +25,14 @@ export class InvitationController {
   ) {}
 
   @Post()
-  createInvitation(
+  async createInvitation(
     @Body({ schema: authInvitationCreateRequestSchema }) { email }: AuthInvitationCreateRequest,
   ): Promise<AuthInvitationModel> {
-    return this.invitationsService.create(email);
+    const invitation: InvitationEntity = await this.invitationsService.create(email);
+
+    // TODO: Email the invitation
+
+    return invitationEntitySchema.encode(invitation);
   }
 
   @Delete(':id')

@@ -91,8 +91,8 @@ export const authMfaDisableRequestSchema = authMfaConfirmResponseSchema;
 export const authInvitationSchema = z.object({
   id: z.string(),
   email: z.email(),
-  createdAt: z.string(),
-  expiresAt: z.string(),
+  createdAt: z.iso.datetime(),
+  expiresAt: z.iso.datetime(),
 });
 
 export const authInvitationCreateRequestSchema = z.object({
@@ -124,7 +124,7 @@ export type AuthMfaConfirmResponse = z.infer<typeof authMfaConfirmResponseSchema
 export type AuthMfaVerifyRequest = z.infer<typeof authMfaVerifyRequestSchema>;
 export type AuthMfaDisableRequest = z.infer<typeof authMfaDisableRequestSchema>;
 export type AuthTokenIssueRequest = z.infer<typeof authTokenIssueRequestSchema>;
-export type AuthInvitationModel = z.infer<typeof authInvitationSchema>;
+export type AuthInvitationModel = z.input<typeof authInvitationSchema>;
 export type AuthInvitationCreateRequest = z.infer<typeof authInvitationCreateRequestSchema>;
 export type AuthInvitationCreateUserRequest = z.infer<typeof authInvitationCreateUserRequestSchema>;
 export type AuthUserManagementUpdatedPasswordRequest = z.infer<typeof authUserManagementUpdatedPasswordRequestSchema>;

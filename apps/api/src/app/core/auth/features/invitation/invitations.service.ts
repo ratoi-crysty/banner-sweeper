@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { QueryFailedError, Repository, MoreThanOrEqual } from 'typeorm';
+import { Repository, MoreThanOrEqual, EntityManager } from 'typeorm';
 import { InvitationEntity } from './invitation.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { normalizeEmail } from '../../../../shared/user/user.utils';
@@ -9,28 +9,23 @@ export class InvitationsService {
   constructor(@InjectRepository(InvitationEntity) protected readonly repo: Repository<InvitationEntity>) {}
 
   async create(email: string): Promise<InvitationEntity> {
-    const expires = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000); // 15 days
+    const normalizedEmail = normalizeEmail(email);
+    const expiresAt = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000); // 15 days
 
-    try {
-      const entity = this.repo.create({ email: normalizeEmail(email), expiresAt: expires.toISOString() });
+    return this.repo.manager.transaction(async (entityManager: EntityManager): Promise<InvitationEntity> => {
+      await entityManager.delete(InvitationEntity, { email: normalizedEmail });
 
-      return await this.repo.save(entity);
-    } catch (err) {
-      if (!(err instanceof QueryFailedError)) {
-        throw err;
-      }
+      const entity: InvitationEntity = entityManager.create(InvitationEntity, { email: normalizedEmail, expiresAt });
 
-      console.log('Violation failed', err);
-
-      throw err;
-    }
+      return entityManager.save(entity);
+    });
   }
 
   async getValidInvitation(email: string, id: string): Promise<InvitationEntity | undefined> {
     const entity = await this.repo.findOneBy({
       id,
       email: normalizeEmail(email),
-      expiresAt: MoreThanOrEqual(new Date().toISOString()),
+      expiresAt: MoreThanOrEqual(new Date()),
     });
 
     return entity ?? undefined;
