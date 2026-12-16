@@ -7,7 +7,7 @@ import {
   OnModuleInit,
   StandardSchemaValidationPipe,
 } from '@nestjs/common';
-import { AuthenticationModule, AuthenticationModuleForRootOptions } from '@nestjs/authentication';
+import { AuthenticationModule } from '@nestjs/authentication';
 import { AuthorizationGuard, AuthorizationModule } from '@nestjs/authorization';
 import { minutes, normalizeIp, ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { UserModule } from '../../shared/user/user.module';
@@ -25,29 +25,22 @@ import { JwtModule } from './features/jwt/jwt.module';
 import { RefreshTokenEntity } from './features/jwt/refresh.entity';
 import { MfaModule } from './features/mfa/mfa.module';
 import { APP_GUARD, APP_PIPE } from '@nestjs/core';
-import {
-  AUTH_ADMIN_DETAILS,
-  AUTH_HAS_EMAIL_VERIFICATION_KEY,
-  AUTH_REGISTER_TYPE,
-  RegisterType,
-} from './shared/auth.config';
+import { AUTH_CONFIG_KEY } from './shared/config/auth-config.consts';
 import { EmailVerificationModule } from './features/email-verification/email-verification.module';
 import { PasswordResetModule } from './features/password-reset/password-reset.module';
 import { UserManagementModule } from './features/user-management/user-management.module';
 import { accountEmail } from './shared/auth.utils';
 import { AppAuthGuard } from './guards/app-auth.guard';
-import { AuthUserCreateRequest } from '@banner-sweeper/schemas';
 import { AUTH_REAUTH_KEY } from './decorators/reauth.decorator';
 import { AuthConfigModule } from './shared/config/auth-config.module';
-
-export interface AuthModuleOptions extends AuthenticationModuleForRootOptions {
-  registerType: RegisterType;
-  adminDetails?: AuthUserCreateRequest;
-}
+import type { AuthModuleConfig } from './shared/config/auth-config.types';
 
 @Module({})
 export class AuthModule implements OnModuleInit {
-  static forRoot({ registerType, adminDetails, ...authOptions }: AuthModuleOptions): DynamicModule {
+  static forRoot(config: AuthModuleConfig): DynamicModule {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { registerType, adminDetails: _, ...authOptions } = config;
+
     return {
       module: AuthModule,
       global: true,
@@ -79,11 +72,7 @@ export class AuthModule implements OnModuleInit {
         AuthorizationModule.forRoot({
           globalGuard: false,
         }),
-        AuthConfigModule.forRoot([
-          { provide: AUTH_HAS_EMAIL_VERIFICATION_KEY, useValue: !!authOptions.emailVerification },
-          { provide: AUTH_ADMIN_DETAILS, useValue: adminDetails },
-          { provide: AUTH_REGISTER_TYPE, useValue: registerType },
-        ]),
+        AuthConfigModule.forRoot(config),
         CredentialsModule,
         UserManagementModule,
         UserModule,
@@ -112,7 +101,7 @@ export class AuthModule implements OnModuleInit {
   constructor(
     protected readonly userService: UserService,
     protected readonly credentialsService: CredentialsService,
-    @Inject(AUTH_ADMIN_DETAILS) protected readonly adminDetails: AuthUserCreateRequest | undefined,
+    @Inject(AUTH_CONFIG_KEY) protected readonly config: AuthModuleConfig,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -122,16 +111,16 @@ export class AuthModule implements OnModuleInit {
       return;
     }
 
-    if (!this.adminDetails) {
+    if (!this.config.adminDetails) {
       this.logger.warn('No admin details found at first startup, therefore, an admin owner could not be created');
 
       return;
     }
 
     await this.credentialsService.register({
-      email: this.adminDetails.email,
-      password: this.adminDetails.password,
-      name: this.adminDetails.name,
+      email: this.config.adminDetails.email,
+      password: this.config.adminDetails.password,
+      name: this.config.adminDetails.name,
       emailVerified: true,
     });
   }

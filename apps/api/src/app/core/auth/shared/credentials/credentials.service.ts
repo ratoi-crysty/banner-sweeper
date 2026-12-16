@@ -4,8 +4,9 @@ import { PasswordHasher, SessionService, TokenService } from '@nestjs/authentica
 import { UserRole } from '@banner-sweeper/schemas';
 import { UserEntity } from '../../../../shared/user/user.entity';
 import { UserCredentials } from '../../../../shared/user/user.types';
-import { AUTH_REGISTER_TYPE, type RegisterType } from '../auth.config';
 import { randomBytes } from 'node:crypto';
+import type { AuthModuleConfig } from '../config/auth-config.types';
+import { AUTH_CONFIG_KEY } from '../config/auth-config.consts';
 
 export interface CredentialsRegisterDetails {
   email: string;
@@ -24,7 +25,7 @@ export class CredentialsService {
     protected readonly passwordHasher: PasswordHasher,
     protected readonly tokenService: TokenService,
     protected readonly sessionService: SessionService,
-    @Inject(AUTH_REGISTER_TYPE) protected readonly registerType: RegisterType,
+    @Inject(AUTH_CONFIG_KEY) protected readonly config: AuthModuleConfig,
   ) {
     this.passwordHasher
       .hash(randomBytes(32).toString('base64url'))
@@ -86,7 +87,7 @@ export class CredentialsService {
     const found = await this.userService.findCredentials(email);
 
     if (!found) {
-      if (this.registerType === 'invitation') {
+      if (this.config.registerType === 'invitation') {
         // This is to prevent account email sniffing, by guessing based on response time difference
         await this.fakeVerify(password);
       }

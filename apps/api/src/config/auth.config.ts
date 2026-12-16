@@ -2,11 +2,12 @@ import { registerAs } from '@nestjs/config';
 import { Duration } from '@nestjs/authentication';
 import { AppConfig, appConfigFactory } from './app.config';
 import { getEnvOrThrow } from './config.utils';
-import { AuthModuleOptions } from '../app/core/auth/auth.module';
+
+import { AuthModuleConfig } from '../app/core/auth/shared/config/auth-config.types';
 
 export const authConfigKey = Symbol('authConfig');
 
-export const authConfigFactory = (): AuthModuleOptions => {
+export const authConfigFactory = (): AuthModuleConfig => {
   const { appUrl }: AppConfig = appConfigFactory();
 
   const issuer = 'https://banner-sweeper.personal-homelab.com';
@@ -43,4 +44,4 @@ export const authConfigFactory = (): AuthModuleOptions => {
   };
 };
 
-export const authConfig = registerAs<AuthModuleOptions>(authConfigKey, authConfigFactory);
+export const authConfig = registerAs<AuthModuleConfig>(authConfigKey, authConfigFactory);

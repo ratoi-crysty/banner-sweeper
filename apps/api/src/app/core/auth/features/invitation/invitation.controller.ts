@@ -30,8 +30,6 @@ export class InvitationController {
   ): Promise<AuthInvitationModel> {
     const invitation: InvitationEntity = await this.invitationsService.create(email);
 
-    // TODO: Email the invitation
-
     return invitationEntitySchema.encode(invitation);
   }
 

@@ -3,8 +3,9 @@ import { CredentialsService } from '../../shared/credentials/credentials.service
 import { EmailVerificationService, Public } from '@nestjs/authentication';
 import { type AuthUserCreateRequest, authUserCreateRequestSchema, type UserModel } from '@banner-sweeper/schemas';
 import { Can } from '@nestjs/authorization';
-import { AUTH_HAS_EMAIL_VERIFICATION_KEY } from '../../shared/auth.config';
 import { hours, SkipThrottle, Throttle } from '@nestjs/throttler';
+import { AUTH_CONFIG_KEY } from '../../shared/config/auth-config.consts';
+import type { AuthModuleConfig } from '../../shared/config/auth-config.types';
 
 @Can.Anyone()
 @Controller('auth/register')
@@ -12,7 +13,7 @@ export class RegisterController {
   constructor(
     protected readonly credentialsService: CredentialsService,
     protected readonly emailVerificationService: EmailVerificationService,
-    @Inject(AUTH_HAS_EMAIL_VERIFICATION_KEY) protected readonly hasEmailVerification: boolean,
+    @Inject(AUTH_CONFIG_KEY) protected readonly config: AuthModuleConfig,
   ) {}
 
   @SkipThrottle({ account: true })
@@ -27,10 +28,10 @@ export class RegisterController {
       email,
       name,
       password,
-      emailVerified: !this.hasEmailVerification,
+      emailVerified: !this.config.emailVerification,
     });
 
-    if (this.hasEmailVerification) {
+    if (this.config.emailVerification) {
       await this.emailVerificationService.send(user);
     }
 

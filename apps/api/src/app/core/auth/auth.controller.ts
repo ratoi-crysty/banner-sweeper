@@ -13,9 +13,10 @@ import {
 import { UserEntity } from '../../shared/user/user.entity';
 import { Can } from '@nestjs/authorization';
 import { CredentialsService } from './shared/credentials/credentials.service';
-import { AUTH_HAS_EMAIL_VERIFICATION_KEY } from './shared/auth.config';
 import { UserCredentials } from '../../shared/user/user.types';
 import { Reauth } from './decorators/reauth.decorator';
+import { AUTH_CONFIG_KEY } from './shared/config/auth-config.consts';
+import type { AuthModuleConfig } from './shared/config/auth-config.types';
 
 @Can.Anyone()
 @Controller('auth')
@@ -23,7 +24,7 @@ export class AuthController {
   constructor(
     protected readonly emailVerificationService: EmailVerificationService,
     protected readonly credentialsService: CredentialsService,
-    @Inject(AUTH_HAS_EMAIL_VERIFICATION_KEY) protected readonly hasEmailFunctionality: boolean,
+    @Inject(AUTH_CONFIG_KEY) protected readonly config: AuthModuleConfig,
   ) {}
 
   @Authenticate({ verifiedEmail: false })
@@ -40,9 +41,9 @@ export class AuthController {
   ): Promise<void> {
     await this.assertPasswordValidation(user.email, body.password);
 
-    await this.credentialsService.updateEmail(user.id, body.email, !this.hasEmailFunctionality);
+    await this.credentialsService.updateEmail(user.id, body.email, !this.config.emailVerification);
 
-    if (this.hasEmailFunctionality) {
+    if (this.config.emailVerification) {
       // The new address is unverified until the customer uses this link.
       await this.emailVerificationService.send({ id: user.id, email: body.email });
     }
